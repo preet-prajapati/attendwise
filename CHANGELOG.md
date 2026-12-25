@@ -21,4 +21,4 @@ Initial public release.
 - Unit test suites for engine and calendar (32 tests)
 - Documentation: PRD, architecture, database schema, tech-stack rationale
 
-[0.1.0]: https://github.com/OWNER/attendwise/releases/tag/v0.1.0
+[0.1.0]: https://github.com/preet-prajapati/attendwise/releases/tag/v0.1.0
