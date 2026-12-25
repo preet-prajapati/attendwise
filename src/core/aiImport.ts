@@ -120,22 +120,46 @@ export async function recognizeWithGemini(opts: {
   signal?: AbortSignal;
 }): Promise<string> {
   const requested = opts.model?.trim() || DEFAULT_GEMINI_MODEL;
-  // If the requested model has been retired (404), retry once with the
-  // first known-good fallback before giving up.
-  try {
-    return await callGemini(opts, requested);
-  } catch (e) {
-    if (e instanceof GeminiRetiredError && requested !== GEMINI_MODEL_FALLBACKS[0]) {
-      return callGemini(opts, GEMINI_MODEL_FALLBACKS[0]);
+  // Candidate models in order: what the user asked for, then known-good
+  // fallbacks. Retired (404) or overloaded (503/429) models roll to the
+  // next candidate; each candidate gets two attempts with a short pause
+  // because Google's "high demand" spikes usually clear in seconds.
+  const candidates = [requested, ...GEMINI_MODEL_FALLBACKS.filter((m) => m !== requested)];
+  let lastError: Error = new Error('Gemini request failed.');
+  for (let i = 0; i < candidates.length; i++) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        return await callGemini(opts, candidates[i]);
+      } catch (e) {
+        lastError = e as Error;
+        if (e instanceof GeminiRetiredError) break; // -> next model, no point retrying
+        if (e instanceof GeminiOverloadedError && attempt === 0) {
+          await sleep(2500, opts.signal);
+          continue;
+        }
+        throw e;
+      }
     }
-    throw e;
   }
+  throw lastError;
 }
+
+const sleep = (ms: number, signal?: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    const t = setTimeout(resolve, ms);
+    signal?.addEventListener('abort', () => { clearTimeout(t); reject(new DOMException('aborted', 'AbortError')); }, { once: true });
+  });
 
 /** Internal marker for "this model name no longer exists" so the wrapper
  *  above can auto-retry with a fallback model. */
 export class GeminiRetiredError extends Error {
   constructor(message: string) { super(message); this.name = 'GeminiRetiredError'; }
+}
+
+/** Internal marker for Google being overloaded (503) or rate-limited (429);
+ *  the wrapper retries after a pause, then tries the next model. */
+export class GeminiOverloadedError extends Error {
+  constructor(message: string) { super(message); this.name = 'GeminiOverloadedError'; }
 }
 
 /** Hard cap so the request can never hang forever: on a slow connection or
@@ -210,7 +234,10 @@ async function postGemini(
       throw new Error('Gemini rejected the API key. Create one at aistudio.google.com (free) and paste it above.');
     }
     if (res.status === 429) {
-      throw new Error('Gemini rate limit reached for this key. Wait a minute and try again.');
+      throw new GeminiOverloadedError('Gemini rate limit reached for this key. Wait a minute and try again.');
+    }
+    if (res.status === 503 || res.status === 502 || res.status === 500) {
+      throw new GeminiOverloadedError(`Google's Gemini servers are busy right now (${res.status}) — this is usually temporary. AttWise will retry automatically, or tap Recognise again in a moment.`);
     }
     if (res.status === 404) {
       throw new GeminiRetiredError('That Gemini model no longer exists (Google retires models regularly). Open “Advanced: model” and try “gemini-3.8-flash”.');

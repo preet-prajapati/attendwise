@@ -101,3 +101,11 @@ Initial public release.
     doesn't need deep thinking); auto-retries without it on older models
   - hard 3-minute timeout with a friendly message instead of an infinite hang
   - live elapsed-seconds counter and a **Cancel** button while recognising
+
+## [0.4.3] — 2026-12-25
+
+### Fixed
+- **AI import vs Google server spikes (503/429)**: instead of failing on
+  "model is experiencing high demand", the request now auto-retries after a
+  short pause and then rolls through fallback models (gemini-3.5-flash), all
+  cancellable and still covered by the 3-minute cap.
