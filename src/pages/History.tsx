@@ -7,6 +7,8 @@ import { toCalendarConfig } from '../core/db';
 import { todayISO, fromISO } from '../core/calendar';
 import { computeTotals } from '../core/engine';
 import { exportCSV, download, reportText } from '../core/export';
+import { printSemesterReport } from '../core/reportPrint';
+import { overallAttendance, subjectBreakdown } from '../core/engine';
 import { MonthCalendar } from '../components/MonthCalendar';
 import { Empty, fmtRange } from '../components/ui';
 
@@ -94,9 +96,23 @@ export function History() {
           <button className="btn" onClick={() => download(`attendwise-report-${today}.txt`, reportText(data, monthTotals.percent), 'text/plain')}>
             ⬇ Text report
           </button>
+          <button
+            className="btn primary"
+            onClick={() => printSemesterReport({
+              profile: data.profile,
+              policy: data.policy,
+              subjectTotals: subjectBreakdown(data.records, data.policy),
+              overall: overallAttendance(data.records, data.policy),
+              records: data.records,
+            })}
+          >
+            🖨 Print / PDF report
+          </button>
         </div>
         <p className="hint">
-          CSV opens in Excel / Google Sheets. Full JSON backup lives under Settings → Data.
+          CSV opens in Excel / Google Sheets. The print report is a formatted semester sheet
+          (choose “Save as PDF” in the print dialog) — suitable for records submission.
+          Full JSON backup lives under Settings → Data.
         </p>
       </div>
     </>

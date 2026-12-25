@@ -2,10 +2,12 @@
  * Analytics (spec §8.4): trends, subject comparison, distribution, projections.
  * All charts come from the shared, dependency-free chart components.
  */
+import { useState } from 'react';
 import { useApp, useDerived } from '../state';
 import { toCalendarConfig } from '../core/db';
 import { todayISO, upcomingSessions } from '../core/calendar';
 import { computeTotals, projectAttendance, subjectBreakdown } from '../core/engine';
+import { DEFAULT_RULES, resolveRule, computeEligibility } from '../core/eligibility';
 import { BarChart, LineChart } from '../components/charts';
 import { Empty } from '../components/ui';
 
@@ -52,6 +54,11 @@ export function Analytics() {
   };
   const statusTotal = statusCounts.present + statusCounts.absent + statusCounts.partial || 1;
 
+  // Exam eligibility (v0.3c): user picks a defaulter-rule preset; defaults to their policy.
+  const [ruleId, setRuleId] = useState('policy');
+  const rule = resolveRule(ruleId, policy);
+  const elig = computeEligibility(subjectTotals, totals, rule, policy);
+
   const cfg = toCalendarConfig(data);
   const upcoming = upcomingSessions(cfg, data.records, todayISO(), 90);
   const attendAll = projectAttendance(totals, upcoming, policy, 'attend_all');
@@ -97,6 +104,76 @@ export function Analytics() {
         {absBySubject.length === 0
           ? <Empty text="No absences recorded — great job!" />
           : <BarChart data={absBySubject} height={200} color="var(--red)" />}
+      </div>
+
+      <div className="card">
+        <h2>Exam eligibility</h2>
+        <div className="flex-between mb">
+          <label className="small muted" htmlFor="rule-select">Defaulter rule</label>
+          <select
+            id="rule-select"
+            value={ruleId}
+            onChange={(e) => setRuleId(e.target.value)}
+            style={{ maxWidth: '60%' }}
+          >
+            {DEFAULT_RULES.map((r) => (
+              <option key={r.id} value={r.id}>{r.name}</option>
+            ))}
+          </select>
+        </div>
+        <p className="hint">{rule.description}</p>
+        <div className="stat-grid mb">
+          <Stat
+            value={`${elig.eligibleCount}/${elig.totalCount}`}
+            label="Subjects eligible"
+            color={elig.allEligible ? 'var(--green)' : elig.eligibleCount < elig.totalCount ? 'var(--amber)' : undefined}
+          />
+          <Stat
+            value={elig.overall.percent === null ? '—' : `${elig.overall.percent.toFixed(1)}%`}
+            label="Overall attendance"
+          />
+        </div>
+        {elig.totalCount === 0 ? (
+          <Empty text="No subject data yet — eligibility appears once you have marked sessions." />
+        ) : (
+          <div className="table-wrap">
+            <table className="data">
+              <thead>
+                <tr><th>Subject</th><th>Attendance</th><th>Verdict</th><th>Needs</th></tr>
+              </thead>
+              <tbody>
+                {elig.perSubject.map((s) => (
+                  <tr key={s.subjectId}>
+                    <td>
+                      {s.subjectName}
+                      {s.reasons.length > 0 && (
+                        <div className="small muted">{s.reasons.join(' ')}</div>
+                      )}
+                    </td>
+                    <td>{s.percent === null ? '—' : `${s.percent.toFixed(1)}%`}</td>
+                    <td>
+                      <span className={'badge ' + (s.verdict === 'eligible' ? 'safe'
+                        : s.verdict === 'at-risk' ? 'warning'
+                        : s.verdict === 'ineligible' ? 'defaulter' : 'neutral')}>
+                        {s.verdict === 'no_data' ? 'No data' : s.verdict}
+                      </span>
+                    </td>
+                    <td>
+                      {s.verdict === 'eligible' ? '—'
+                        : s.unreachable ? <span className="badge defaulter">not reachable</span>
+                        : s.unitsToEligible === 0 ? '—'
+                        : `${s.unitsToEligible} more class${s.unitsToEligible === 1 ? '' : 'es'}`}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="hint">
+          Informational only — your college’s own defaulter list decides. Rules are
+          presets; set your own thresholds in Settings.
+        </p>
       </div>
 
       <div className="card">

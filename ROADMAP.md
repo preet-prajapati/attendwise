@@ -14,9 +14,9 @@ These enhancements are planned but deliberately **do not block the core product*
 
 - [x] Timetable import from spreadsheet (CSV) — parser + preview dialog + template download; OCR from image still open
 - [ ] Multiple policies per subject (e.g. labs vs lectures weighted differently)
-- [ ] Exam-eligibility calculator using college-specific defaulter rules
+- [x] Exam-eligibility calculator using college-specific defaulter rules — rule presets + per-subject verdicts on Analytics
 - [x] Streaks and gentle nudges (non-judgmental, local-only)
-- [ ] Printable/PDF semester report for records submission
+- [x] Printable/PDF semester report for records submission — print-first HTML sheet (Save as PDF) from History
 
 ## v1.0 — reach & sync (optional by design)
 

@@ -15,6 +15,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versioning follo
   non-judgmental, local-only nudges (streak celebration, near-miss subject goal distance, unmarked
   today). Nothing new is stored and nothing leaves the device. Pure, unit-tested
   (`src/core/streaks.ts`, 14 tests)
+- **Exam-eligibility calculator** (Analytics → “Exam eligibility”): pick a defaulter-rule preset
+  (My policy / Standard 75-65 / Strict 80-75 / Lenient 65-50) and see per-subject verdicts
+  (eligible / at-risk / ineligible / no data), the reasons, and how many more classes are needed
+  to become eligible. Pure, unit-tested (`src/core/eligibility.ts`, 13 tests)
+- **Printable/PDF semester report** (History → “🖨 Print / PDF report”): a formatted, print-first
+  semester sheet with summary, subject-wise table and a declaration/signature block for records
+  submission; choose “Save as PDF” in the print dialog. Pure, unit-tested HTML builder
+  (`src/core/reportPrint.ts`, 10 tests)
 
 ### Changed
 - `addSubject` now resolves to the new subject id (used by CSV import)
