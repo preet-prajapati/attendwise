@@ -14,8 +14,13 @@ import {
 
 export { importableRows };
 
-/** Default model; users can bring any Gemini model name via the dialog. */
-export const DEFAULT_GEMINI_MODEL = 'gemini-2.0-flash';
+/** Default model; users can bring any Gemini model name via the dialog.
+ *  Google retires models from time to time (gemini-2.0-flash went away in
+ *  late 2026), so keep this in sync with the current GA flash model. */
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
+
+/** Models tried in order when the requested one no longer exists (HTTP 404). */
+export const GEMINI_MODEL_FALLBACKS = ['gemini-3.8-flash', 'gemini-3.5-flash'];
 
 /** Key is stored ONLY in this browser's localStorage, never sent anywhere
  *  except the Gemini API call the user explicitly triggers. */
@@ -114,7 +119,29 @@ export async function recognizeWithGemini(opts: {
   model?: string;
   signal?: AbortSignal;
 }): Promise<string> {
-  const model = opts.model?.trim() || DEFAULT_GEMINI_MODEL;
+  const requested = opts.model?.trim() || DEFAULT_GEMINI_MODEL;
+  // If the requested model has been retired (404), retry once with the
+  // first known-good fallback before giving up.
+  try {
+    return await callGemini(opts, requested);
+  } catch (e) {
+    if (e instanceof GeminiRetiredError && requested !== GEMINI_MODEL_FALLBACKS[0]) {
+      return callGemini(opts, GEMINI_MODEL_FALLBACKS[0]);
+    }
+    throw e;
+  }
+}
+
+/** Internal marker for "this model name no longer exists" so the wrapper
+ *  above can auto-retry with a fallback model. */
+export class GeminiRetiredError extends Error {
+  constructor(message: string) { super(message); this.name = 'GeminiRetiredError'; }
+}
+
+async function callGemini(
+  opts: { apiKey: string; imageBase64: string; mimeType: string; signal?: AbortSignal },
+  model: string,
+): Promise<string> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   let res: Response;
   try {
@@ -143,6 +170,9 @@ export async function recognizeWithGemini(opts: {
     }
     if (res.status === 429) {
       throw new Error('Gemini rate limit reached for this key. Wait a minute and try again.');
+    }
+    if (res.status === 404) {
+      throw new GeminiRetiredError('That Gemini model no longer exists (Google retires models regularly). Open “Advanced: model” and try “gemini-3.8-flash”.');
     }
     const body = await res.text().catch(() => '');
     throw new Error(`Gemini API error ${res.status}. ${body.slice(0, 160)}`);
