@@ -15,12 +15,13 @@ Many colleges compute attendance as *attended sessions ÷ conducted sessions*, b
 - 📐 **Policy engine** — minimum percentage, warning threshold, grace units, cancelled-session handling, partial-attendance rules
 - 🚑 **Recovery calculator** — exactly how many upcoming sessions you must attend to reach the minimum, plus "what if I miss the next one" projections
 - 📅 **Timetable & calendar** — weekly timetable, month calendar with per-day status, holiday/cancelled-session events
+- 📷 **Timetable import** — CSV spreadsheets or photos (on-device OCR by default), plus an optional ✨ AI import (Google Gemini, your own API key) for dense official grid timetables; everything goes through the same validated preview pipeline
 - 📊 **Analytics** — per-subject breakdown, weekly trends, attendance history with edit audit trail
 - 📴 **Offline-first PWA** — everything in IndexedDB (Dexie); installable, works with no network
 - 🤖 **Android APK** — [download the latest debug APK from Releases](https://github.com/preet-prajapati/attendwise/releases) (no build tools needed) or install the PWA from the browser
 - 💾 **Backup & restore** — JSON export/import of a full profile, CSV export of per-session records
 - 🌗 **Light & dark themes**, mobile-first UI
-- 🔒 **Local-first** — zero telemetry, zero backend, data never leaves your device
+- 🔒 **Local-first** — zero telemetry, zero backend, data never leaves your device (the optional AI import is the one exception: opt-in only, sends the timetable photo to Gemini with your own key, never stored)
 
 ## Quick start
 

@@ -16,6 +16,7 @@ These enhancements are planned but deliberately **do not block the core product*
 - [x] Timetable import from image (OCR) — on-device tesseract.js (WASM), LINE + GRID layouts, editable-text preview before importing
 - [x] Multiple policies per subject (e.g. labs vs lectures weighted differently) — per-subject policy overrides on unit mode + thresholds, honoured by dashboards, eligibility and the print report
 - [x] Exam-eligibility calculator using college-specific defaulter rules — rule presets + per-subject verdicts on Analytics
+- [x] Opt-in AI timetable import — Google Gemini vision with the user's own API key (BYO), strict-JSON output validated by the shared import pipeline; on-device OCR remains the default (added beyond the original plan to cover dense official grid timetables)
 - [x] Streaks and gentle nudges (non-judgmental, local-only)
 - [x] Printable/PDF semester report for records submission — print-first HTML sheet (Save as PDF) from History
 
