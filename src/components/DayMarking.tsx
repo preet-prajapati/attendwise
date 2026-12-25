@@ -145,8 +145,18 @@ export function DayMarking({ date, onSaved }: { date: string; onSaved?: () => vo
                 </span>
               )}
               {st === 'partial' && !s.cancelled && (
-                <label className="small muted" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  attended min
+                <div className="partial-row small muted">
+                  <input
+                    className="partial-slider"
+                    type="range" min={0} max={s.durationMinutes} step={5}
+                    value={clamp(Number(partialVals[s.id] ?? draftFor(s)?.attendedMinutes ?? Math.round(s.durationMinutes / 2)), 0, s.durationMinutes)}
+                    onChange={(e) => {
+                      const v = clamp(Number(e.target.value), 0, s.durationMinutes);
+                      setPartialVals((prev) => ({ ...prev, [s.id]: String(v) }));
+                      setDraft(date, s.id, { status: 'partial', attendedMinutes: v });
+                    }}
+                    aria-label={`Attended minutes for ${s.subjectName}`}
+                  />
                   <input
                     className="partial-input"
                     type="number" min={0} max={s.durationMinutes}
@@ -159,9 +169,10 @@ export function DayMarking({ date, onSaved }: { date: string; onSaved?: () => vo
                         attendedMinutes: clamp(Number(v || 0), 0, s.durationMinutes),
                       });
                     }}
+                    aria-label={`Attended minutes for ${s.subjectName} (exact)`}
                   />
-                  / {s.durationMinutes}
-                </label>
+                  <span>/ {s.durationMinutes} min</span>
+                </div>
               )}
               {rec && !draftFor(s) && (
                 <span className="badge neutral small" title={new Date(rec.updatedAt).toLocaleString()}>

@@ -143,6 +143,35 @@ input:focus, select:focus { outline: 2px solid var(--primary); outline-offset: 1
 .partial-input { width: 90px; }
 
 /* Progress */
+/* v0.2: partial-attendance quick slider */
+.partial-row { display: flex; align-items: center; gap: 8px; flex: 1 0 100%; padding: 2px 0; }
+.partial-slider { flex: 1; min-width: 120px; accent-color: var(--amber); }
+
+/* v0.2: week-at-a-glance strip */
+.week-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.week-day {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 8px 2px; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); color: inherit; font: inherit; cursor: pointer;
+}
+.week-day .dow { font-size: 0.68rem; text-transform: uppercase; color: var(--text-2); }
+.week-day .num { font-weight: 700; font-size: 0.95rem; }
+.week-day .dot { font-size: 0.68rem; color: var(--text-2); min-height: 0.9rem; }
+.week-day.today { border-color: var(--primary); }
+.week-day.picked { background: var(--primary-soft); border-color: var(--primary); }
+.week-day.done .dot { color: var(--green); font-weight: 700; }
+.week-day.empty { opacity: 0.55; }
+
+/* v0.2: onboarding tour */
+.tour-overlay {
+  position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, 0.55);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.tour-card { max-width: 430px; width: 100%; }
+.tour-dots { display: flex; gap: 6px; margin: 14px 0 6px; }
+.tour-dots .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--grey-soft); }
+.tour-dots .dot.on { background: var(--primary); }
+
 .progress { height: 10px; background: var(--grey-soft); border-radius: 999px; overflow: hidden; }
 .progress > div { height: 100%; background: var(--primary); border-radius: 999px; transition: width 0.3s ease; }
 

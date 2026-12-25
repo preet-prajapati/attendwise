@@ -185,6 +185,48 @@ export function upcomingSessions(
   return out;
 }
 
+/** ISO Monday of the week containing `iso`. */
+export function weekStartOf(iso: string): string {
+  return addDaysISO(iso, -((fromISO(iso).getDay() + 6) % 7));
+}
+
+export interface WeekStats {
+  weekStart: string;
+  scheduled: number;       // non-cancelled sessions Mon–Sun
+  marked: number;          // saved, non-unmarked records
+  attendedMinutes: number;
+  conductedMinutes: number;
+  percent: number | null;  // attended/conducted over conducted *marked* minutes
+}
+
+/** Aggregate marking status + attendance for one Mon–Sun week (v0.2 week-at-a-glance). */
+export function weekStats(
+  config: CalendarConfig,
+  records: AttendanceRecord[],
+  weekStartIso: string,
+): WeekStats {
+  const days = expandDaySchedules(config, records, weekStartIso, addDaysISO(weekStartIso, 6));
+  let scheduled = 0, marked = 0, attended = 0, conducted = 0;
+  for (const day of days) {
+    for (const s of day.sessions) {
+      if (s.cancelled) continue;
+      scheduled += 1;
+      if (s.record && s.record.status !== 'unmarked') {
+        marked += 1;
+        attended += s.record.attendedMinutes;
+        conducted += s.record.durationMinutes;
+      }
+    }
+  }
+  return {
+    weekStart: weekStartIso,
+    scheduled, marked,
+    attendedMinutes: attended,
+    conductedMinutes: conducted,
+    percent: conducted > 0 ? (attended / conducted) * 100 : null,
+  };
+}
+
 /** Overlap validation for timetable editing (spec §4.6). */
 export function findOverlaps(
   entries: TimetableEntry[],

@@ -14,6 +14,7 @@ import {
   notificationsSupported, permissionState, requestNotificationPermission,
   sendTestNotification, unmarkedToday,
 } from '../core/notifications';
+import { startTour } from '../components/Tour';
 
 const ALL_DAYS: Weekday[] = [1, 2, 3, 4, 5, 6, 7];
 
@@ -221,6 +222,23 @@ export function Settings() {
           Daily reminder notification for unmarked sessions
         </label>
         {cfg.notificationsEnabled && (
+          <label className="field mt">
+            <span>Weekly summary reminder</span>
+            <select
+              value={cfg.weeklyReminderDay ?? 0}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                void updateConfig({ weeklyReminderDay: v === 0 ? 0 : (v as Weekday) });
+              }}
+            >
+              <option value={0}>Off</option>
+              {ALL_DAYS.map((d) => (
+                <option key={d} value={d}>{weekdayName(d)}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        {cfg.notificationsEnabled && (
           <p className="hint mt">
             {permissionState() === 'granted'
               ? `✅ Enabled — you'll get one nudge per day while sessions are unmarked today${unmarkedToday(data) > 0 ? ` (${unmarkedToday(data)} pending now)` : ''}.`
@@ -234,6 +252,18 @@ export function Settings() {
             if (!sendTestNotification()) setMsg('Could not show the notification.');
           }}>Send test notification</button>
         )}
+        <p className="hint mt">
+          The weekly summary fires once on the chosen day while the app is open at least that
+          day — one notification per week, same privacy rules as the daily nudge.
+        </p>
+      </div>
+
+      <div className="card">
+        <h2>Help</h2>
+        <button className="btn" onClick={() => startTour()}>▶ Show the app tour again</button>
+        <p className="hint" style={{ marginTop: 8 }}>
+          Replays the 5-step introduction for first-time users. Nothing is sent anywhere.
+        </p>
       </div>
 
       <div className="card">

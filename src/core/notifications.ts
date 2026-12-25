@@ -7,7 +7,7 @@
 import type { ProfileData } from './db';
 import { toCalendarConfig } from './db';
 import type { Weekday } from './types';
-import { todayISO, expandDaySchedules } from './calendar';
+import { todayISO, expandDaySchedules, fromISO, isoWeekday, weekStartOf, weekStats } from './calendar';
 
 export function notificationsSupported(): boolean {
   return typeof Notification !== 'undefined';
@@ -65,6 +65,44 @@ export function maybeNotifyToday(data: ProfileData | null): number {
     return count;
   } catch {
     return 0; // notification construction failed (e.g. unsupported context)
+  }
+}
+
+const weeklyKey = (profileId: string, weekStart: string) =>
+  `attendwise.weeklysummary.${profileId}.${weekStart}`;
+
+/**
+ * v0.2: one summary notification per profile per week, on the configured
+ * weekday. Gated exactly like the daily nudge (config toggle + permission).
+ * Returns true when a notification was shown.
+ */
+export function maybeWeeklySummary(data: ProfileData | null): boolean {
+  if (!data) return false;
+  if (!data.config.notificationsEnabled) return false;
+  const day = data.config.weeklyReminderDay ?? 0;
+  if (!day) return false;
+  if (permissionState() !== 'granted') return false;
+  const today = todayISO();
+  if (isoWeekday(fromISO(today)) !== day) return false;
+  const weekStart = weekStartOf(today);
+  const key = weeklyKey(data.profile.id, weekStart);
+  if (localStorage.getItem(key)) return false;
+  const stats = weekStats(toCalendarConfig(data), data.records, weekStart);
+  if (stats.scheduled === 0) return false;
+  const head = `AttendWise — week of ${weekStart}`;
+  let body: string;
+  if (stats.marked === 0) {
+    body = `${stats.scheduled} session${stats.scheduled === 1 ? '' : 's'} scheduled this week, none marked yet. Open AttendWise to catch up.`;
+  } else {
+    const pct = stats.percent === null ? '' : ` · ${stats.percent.toFixed(0)}% attended so far`;
+    body = `${stats.marked} of ${stats.scheduled} sessions marked this week${pct}.`;
+  }
+  try {
+    new Notification(head, { body, tag: 'attendwise-weekly' });
+    localStorage.setItem(key, '1');
+    return true;
+  } catch {
+    return false;
   }
 }
 

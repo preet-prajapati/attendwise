@@ -3,7 +3,8 @@
  */
 import { useEffect, useState } from 'react';
 import { useApp } from './state';
-import { maybeNotifyToday } from './core/notifications';
+import { maybeNotifyToday, maybeWeeklySummary } from './core/notifications';
+import { Tour, isTourDone } from './components/Tour';
 import { Onboarding } from './pages/Onboarding';
 import { Home } from './pages/Home';
 import { Subjects } from './pages/Subjects';
@@ -72,11 +73,21 @@ export default function App() {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
 
-  // Daily reminder: at most one notification per profile per day, and only
-  // when the profile enabled notifications AND the browser granted permission.
+  // Daily + weekly reminders: at most one of each per period per profile, and
+  // only when the profile enabled notifications AND the browser granted permission.
+  const [tourOpen, setTourOpen] = useState(false);
+  useEffect(() => {
+    if (!data) return;
+    if (!isTourDone()) setTourOpen(true);
+    const restart = () => setTourOpen(true);
+    window.addEventListener('attendwise:tour-restart', restart);
+    return () => window.removeEventListener('attendwise:tour-restart', restart);
+  }, [data]);
+
   useEffect(() => {
     if (!data) return;
     maybeNotifyToday(data);
+    maybeWeeklySummary(data);
     const onVisible = () => { if (document.visibilityState === 'visible') maybeNotifyToday(data); };
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('focus', onVisible);
@@ -85,6 +96,7 @@ export default function App() {
       window.removeEventListener('focus', onVisible);
     };
   }, [data]);
+
 
   if (!ready) {
     return <div className="app-shell" style={{ placeItems: 'center' }}><p className="muted">Loading…</p></div>;
@@ -124,6 +136,8 @@ export default function App() {
       </header>
 
       <main style={{ flex: 1 }}>{page}</main>
+
+      {tourOpen && <Tour onClose={() => setTourOpen(false)} />}
 
       <nav className="bottom-nav" aria-label="Main navigation">
         {NAV.map((n) => {

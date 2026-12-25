@@ -16,6 +16,8 @@ export interface AppConfig {
   collegeCloseMin: number;
   defaultLectureMinutes: number;
   notificationsEnabled: boolean;
+  /** v0.2: ISO weekday (1=Mon..7=Sun) for the weekly summary reminder; 0/absent = off. */
+  weeklyReminderDay?: Weekday | 0;
 }
 
 export class AttendWiseDB extends Dexie {

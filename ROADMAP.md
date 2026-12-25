@@ -5,10 +5,10 @@ These enhancements are planned but deliberately **do not block the core product*
 ## v0.2 — polish
 
 - [ ] Screenshots/GIF demo in README
-- [ ] In-app onboarding tour for first-time users
-- [ ] Partial-attendance quick slider (attended minutes) on the marking sheet
-- [ ] Week-at-a-glance swipe navigation
-- [ ] Optional weekly summary reminder (day-of-week configurable)
+- [x] In-app onboarding tour for first-time users
+- [x] Partial-attendance quick slider (attended minutes) on the marking sheet
+- [x] Week-at-a-glance swipe navigation
+- [x] Optional weekly summary reminder (day-of-week configurable)
 
 ## v0.3 — power features
 

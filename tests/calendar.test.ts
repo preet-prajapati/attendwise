@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   expandDaySchedules, expandSessions, resolveDayInfo, findOverlaps,
-  isoWeekday, fromISO, addDaysISO, upcomingSessions,
+  isoWeekday, fromISO, addDaysISO, upcomingSessions, weekStartOf, weekStats,
 } from '../src/core/calendar';
 import type { CalendarConfig, AttendanceRecord, Subject, TimetableEntry } from '../src/core/types';
 
@@ -145,6 +145,35 @@ describe('Scenario G (calendar side): unmarked sessions', () => {
     const up = upcomingSessions(baseConfig, [rec], '2026-01-05', 5);
     expect(up).toHaveLength(1);
     expect(up[0].date).toBe('2026-01-09');
+  });
+});
+
+describe('Week helpers (v0.2 week-at-a-glance + weekly reminder)', () => {
+  it('weekStartOf returns the Monday of the week', () => {
+    expect(weekStartOf('2026-01-05')).toBe('2026-01-05'); // Monday
+    expect(weekStartOf('2026-01-09')).toBe('2026-01-05'); // Friday
+    expect(weekStartOf('2026-01-11')).toBe('2026-01-05'); // Sunday
+    expect(weekStartOf('2026-01-12')).toBe('2026-01-12'); // next Monday
+  });
+
+  it('weekStats aggregates scheduled, marked and attended minutes', () => {
+    const recs: AttendanceRecord[] = [
+      { id: 'r1', profileId: 'p1', date: '2026-01-05', subjectId: 'py', subjectNameSnapshot: 'Python', startMin: 540, endMin: 600, durationMinutes: 60, attendedMinutes: 60, status: 'present', cancelled: false, updatedAt: '', editedCount: 0, audit: [] },
+      { id: 'r2', profileId: 'p1', date: '2026-01-09', subjectId: 'py', subjectNameSnapshot: 'Python', startMin: 600, endMin: 780, durationMinutes: 180, attendedMinutes: 0, status: 'absent', cancelled: false, updatedAt: '', editedCount: 0, audit: [] },
+    ];
+    const st = weekStats(baseConfig, recs, '2026-01-05');
+    expect(st.scheduled).toBe(2);
+    expect(st.marked).toBe(2);
+    expect(st.attendedMinutes).toBe(60);
+    expect(st.conductedMinutes).toBe(240);
+    expect(st.percent).toBe(25);
+  });
+
+  it('weekStats ignores unmarked days and reports null percent when nothing is marked', () => {
+    const st = weekStats(baseConfig, [], '2026-01-05');
+    expect(st.scheduled).toBe(2);
+    expect(st.marked).toBe(0);
+    expect(st.percent).toBeNull();
   });
 });
 

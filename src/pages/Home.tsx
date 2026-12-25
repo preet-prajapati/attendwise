@@ -5,13 +5,14 @@
 import { useApp, useDerived } from '../state';
 import { toCalendarConfig } from '../core/db';
 import {
-  todayISO, upcomingSessions, expandDaySchedules, fromISO, addDaysISO,
+  todayISO, upcomingSessions, expandDaySchedules,
 } from '../core/calendar';
 import {
   recoveryPlan, projectAttendance, unitLabel, shortfallPoints,
 } from '../core/engine';
 import { Ring, StatusBadge, Empty } from '../components/ui';
 import { DayMarking } from '../components/DayMarking';
+import { WeekAtGlance } from '../components/WeekAtGlance';
 
 function fmtUnits(u: number, mode: string): string {
   if (mode === 'hours') return `${+u.toFixed(2)} h`;
@@ -34,12 +35,7 @@ export function Home() {
   const missTwo = projectAttendance(totals, upcoming, policy, 'miss_first_n', 2);
   const shortfall = shortfallPoints(totals.percent, policy);
 
-  const weekStart = addDaysISO(today, -((fromISO(today).getDay() + 6) % 7));
-  const week = expandDaySchedules(cfg, data.records, weekStart, addDaysISO(weekStart, 6));
-  const weekScheduled = week.flatMap((day) => day.sessions).filter((s) => !s.cancelled);
-  const weekMarked = weekScheduled.filter((s) => s.record && s.record.status !== 'unmarked');
-
-  const todayCount = week.find((x) => x.date === today)?.sessions.length ?? 0;
+  const todayCount = expandDaySchedules(cfg, data.records, today, today)[0]?.sessions.length ?? 0;
 
   return (
     <>
@@ -191,17 +187,8 @@ export function Home() {
         )}
       </div>
 
-      {/* This week completion */}
-      <div className="card">
-        <h2>This week</h2>
-        <div className="progress" aria-hidden="true">
-          <div style={{ width: weekScheduled.length ? `${(weekMarked.length / weekScheduled.length) * 100}%` : '0%' }} />
-        </div>
-        <p className="small muted" style={{ marginTop: 6 }}>
-          {weekMarked.length} of {weekScheduled.length} sessions this week marked.
-          {' '}<a href="#/history">History & calendar →</a>
-        </p>
-      </div>
+      {/* Week at a glance (v0.2): swipeable week strip + inline marking */}
+      <WeekAtGlance />
     </>
   );
 }
