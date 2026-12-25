@@ -61,6 +61,8 @@ Architecture decisions and folder structure: [docs/TECH_STACK.md](docs/TECH_STAC
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — system design, folder layout
 - [docs/DATABASE.md](docs/DATABASE.md) — schema, indexes, migrations
 - [docs/TECH_STACK.md](docs/TECH_STACK.md) — technology decisions
+- [docs/MAINTAINING.md](docs/MAINTAINING.md) — deployment, releases, maintenance procedures
+- [ROADMAP.md](ROADMAP.md) — future development plans and non-goals
 - [CHANGELOG.md](CHANGELOG.md) — release notes
 
 ## How attendance is calculated

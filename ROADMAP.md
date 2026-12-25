@@ -1,0 +1,42 @@
+# AttendWise Roadmap (Phase 9 — future development)
+
+These enhancements are planned but deliberately **do not block the core product** (spec rule: "Do not let future enhancements delay the completion of the core product"). Ideas and issues are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## v0.2 — polish
+
+- [ ] Screenshots/GIF demo in README
+- [ ] In-app onboarding tour for first-time users
+- [ ] Partial-attendance quick slider (attended minutes) on the marking sheet
+- [ ] Week-at-a-glance swipe navigation
+- [ ] Optional weekly summary reminder (day-of-week configurable)
+
+## v0.3 — power features
+
+- [ ] Timetable import from image (OCR) or spreadsheet (CSV)
+- [ ] Multiple policies per subject (e.g. labs vs lectures weighted differently)
+- [ ] Exam-eligibility calculator using college-specific defaulter rules
+- [ ] Streaks and gentle nudges (non-judgmental, local-only)
+- [ ] Printable/PDF semester report for records submission
+
+## v1.0 — reach & sync (optional by design)
+
+- [ ] **Android app** — Capacitor/Tauri wrapper over the existing PWA (stack chosen to keep this cheap)
+- [ ] **Encrypted cloud backup** — user-held key, zero-knowledge design; explicitly opt-in
+- [ ] **Multi-device sync** — CRDT-style merge of local data once a sync backend exists
+- [ ] Timetable sharing between students (read-only links, no personal data)
+
+## v1.x — ecosystem
+
+- [ ] College-authorized attendance integrations (institution API partnerships)
+- [ ] Additional calculation policies contributed by the community
+- [ ] Localization (first targets: Hindi, Spanish, Arabic)
+- [ ] Accessibility audit pass (screen readers, contrast, reduced motion)
+
+## Explicit non-goals
+
+To protect the privacy promise, AttendWise will **never** add:
+
+- Telemetry, analytics, or tracking of any kind
+- Accounts or mandatory sign-in
+- Advertising
+- Server-side storage of student records (cloud features are optional, encrypted, user-keyed)
