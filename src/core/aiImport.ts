@@ -138,11 +138,35 @@ export class GeminiRetiredError extends Error {
   constructor(message: string) { super(message); this.name = 'GeminiRetiredError'; }
 }
 
+/** Hard cap so the request can never hang forever: on a slow connection or
+ *  with a giant photo the model can take minutes. 3 minutes is generous. */
+const REQUEST_TIMEOUT_MS = 3 * 60 * 1000;
+
 async function callGemini(
   opts: { apiKey: string; imageBase64: string; mimeType: string; signal?: AbortSignal },
   model: string,
+  withThinking = true,
 ): Promise<string> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const timeout = new AbortController();
+  const timer = setTimeout(() => timeout.abort(), REQUEST_TIMEOUT_MS);
+  const onOuterAbort = () => timeout.abort();
+  opts.signal?.addEventListener('abort', onOuterAbort);
+  try {
+    return await postGemini(url, opts, model, withThinking, timeout.signal);
+  } finally {
+    clearTimeout(timer);
+    opts.signal?.removeEventListener('abort', onOuterAbort);
+  }
+}
+
+async function postGemini(
+  url: string,
+  opts: { apiKey: string; imageBase64: string; mimeType: string; signal?: AbortSignal },
+  model: string,
+  withThinking: boolean,
+  signal: AbortSignal,
+): Promise<string> {
   let res: Response;
   try {
     res = await fetch(url, {
@@ -156,16 +180,33 @@ async function callGemini(
             { inline_data: { mime_type: opts.mimeType, data: opts.imageBase64 } },
           ],
         }],
-        generationConfig: { responseMimeType: 'application/json', temperature: 0 },
+        generationConfig: withThinking && /^gemini-3/i.test(model)
+          // Gemini 3.x thinks by default, which can take minutes on a photo.
+          // Timetable extraction is simple enough for low effort and much faster.
+          ? { responseMimeType: 'application/json', temperature: 0, thinkingConfig: { thinkingLevel: 'low' } }
+          : { responseMimeType: 'application/json', temperature: 0 },
       }),
-      signal: opts.signal,
+      signal,
     });
   } catch (e) {
-    if ((e as Error).name === 'AbortError') throw e;
+    if ((e as Error).name === 'AbortError') {
+      if (signal.aborted && !opts.signal?.aborted) {
+        throw new Error('Gemini took too long to respond (over 3 minutes). Try a tighter, closer photo of the timetable.');
+      }
+      throw e;
+    }
     throw new Error('Could not reach the Gemini API. Check your connection.');
   }
   if (!res.ok) {
-    if (res.status === 400 || res.status === 401 || res.status === 403) {
+    if (res.status === 400) {
+      const body400 = await res.text().catch(() => '');
+      // Older/third-party models may not accept thinkingConfig — retry once plain.
+      if (withThinking && /thinking/i.test(body400)) {
+        return postGemini(url, opts, model, false, signal);
+      }
+      throw new Error(`Gemini rejected the request (400). ${body400.slice(0, 160)}`);
+    }
+    if (res.status === 401 || res.status === 403) {
       throw new Error('Gemini rejected the API key. Create one at aistudio.google.com (free) and paste it above.');
     }
     if (res.status === 429) {

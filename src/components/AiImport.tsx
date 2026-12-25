@@ -21,6 +21,38 @@ import { fmtMin } from '../core/types';
 import { Modal } from './ui';
 import { useRowImport } from './useRowImport';
 
+/** Re-encode an image at max 1600px on the long edge (JPEG q0.85) so the
+ *  upload stays small and the model responds quickly; falls back to the
+ *  original data URL if canvas decoding fails. */
+async function downscaleImage(srcUrl: string): Promise<{ url: string; mimeType: string }> {
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('decode failed'));
+      el.src = srcUrl;
+    });
+    const MAX = 1600;
+    const scale = Math.min(1, MAX / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.naturalWidth * scale);
+    canvas.height = Math.round(img.naturalHeight * scale);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('no canvas');
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return { url: canvas.toDataURL('image/jpeg', 0.85), mimeType: 'image/jpeg' };
+  } catch {
+    const res = await fetch(srcUrl);
+    const blob = await res.blob();
+    return await new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve({ url: String(fr.result), mimeType: blob.type || 'image/jpeg' });
+      fr.onerror = () => reject(new Error('Could not read the photo.'));
+      fr.readAsDataURL(blob);
+    });
+  }
+}
+
 export function AiImportDialog({ onClose }: { onClose: () => void }) {
   const { data } = useApp();
   const { run: runImport } = useRowImport();
@@ -40,6 +72,8 @@ export function AiImportDialog({ onClose }: { onClose: () => void }) {
   const [effectiveFrom, setEffectiveFrom] = useState(todayISO());
   const [unresolvedMode, setUnresolvedMode] = useState<'create' | 'skip'>('create');
   const fileRef = useRef<HTMLInputElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const [elapsed, setElapsed] = useState(0);
 
   const good = useMemo(() => importableRows(rows), [rows]);
   const unresolved = good.filter((r) => !r.matchedSubjectId);
@@ -63,24 +97,21 @@ export function AiImportDialog({ onClose }: { onClose: () => void }) {
     else localStorage.removeItem(AI_KEY_STORAGE);
 
     setBusy(true);
+    setElapsed(0);
+    const abort = new AbortController();
+    abortRef.current = abort;
+    const ticker = window.setInterval(() => setElapsed((s) => s + 1), 1000);
     try {
-      // Read the chosen photo into a base64 data URL.
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        fetch(imageUrl)
-          .then((r) => r.blob())
-          .then((blob) => {
-            const fr = new FileReader();
-            fr.onload = () => resolve(String(fr.result));
-            fr.onerror = () => reject(new Error('Could not read the photo.'));
-            fr.readAsDataURL(blob);
-          })
-          .catch(() => reject(new Error('Could not read the photo.')));
-      });
+      // Read the chosen photo into a base64 data URL, downscaled so the
+      // upload stays small and the model responds quickly (a 12 MP phone
+      // photo is ~8 MB and needlessly slow; 1600px is plenty to read cells).
+      const dataUrl = await downscaleImage(imageUrl);
       const reply = await recognizeWithGemini({
         apiKey: key,
-        imageBase64: dataUrlToBase64(dataUrl),
-        mimeType,
+        imageBase64: dataUrlToBase64(dataUrl.url),
+        mimeType: dataUrl.mimeType,
         model: model.trim() || undefined,
+        signal: abort.signal,
       });
       const slots = parseAiSlots(reply);
       const result = aiSlotsToRows(slots, data?.subjects ?? []);
@@ -90,8 +121,12 @@ export function AiImportDialog({ onClose }: { onClose: () => void }) {
         setErr('The AI found no class slots in this photo. Try a clearer, closer shot.');
       }
     } catch (e) {
-      setErr((e as Error).message);
+      setErr((e as Error).name === 'AbortError'
+        ? 'Cancelled.'
+        : (e as Error).message);
     } finally {
+      window.clearInterval(ticker);
+      abortRef.current = null;
       setBusy(false);
     }
   };
@@ -165,7 +200,9 @@ export function AiImportDialog({ onClose }: { onClose: () => void }) {
           }} />
         <button className="btn primary small" disabled={busy || !imageUrl}
           onClick={() => void recognise()}>
-          {busy ? 'Recognising…' : '✨ Recognise with AI'}
+          {busy
+            ? `Recognising… ${elapsed}s`
+            : '✨ Recognise with AI'}
         </button>
       </div>
 
@@ -233,6 +270,19 @@ export function AiImportDialog({ onClose }: { onClose: () => void }) {
       )}
 
       {err && <p className="error-text" role="alert">{err}</p>}
+      {busy && (
+        <div className="btn-row">
+          <button className="btn" onClick={() => abortRef.current?.abort()}>
+            Cancel
+          </button>
+          {elapsed > 10 && (
+            <p className="small muted" style={{ margin: 0 }}>
+              Big photos can take a while — the model reads every cell. You can cancel and try a
+              tighter crop if this keeps happening.
+            </p>
+          )}
+        </div>
+      )}
       {!rows.length && !busy && (
         <div className="btn-row">
           <button className="btn" onClick={onClose}>Cancel</button>
