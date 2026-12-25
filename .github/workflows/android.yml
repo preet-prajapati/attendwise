@@ -34,8 +34,23 @@ jobs:
         run: npx cap sync android
 
       - name: Build debug APK
+        id: gradle
+        continue-on-error: true
         working-directory: android
-        run: ./gradlew assembleDebug --console=plain
+        run: |
+          ./gradlew assembleDebug --console=plain --stacktrace 2>&1 | tee build.log
+          exit "${PIPESTATUS[0]}"
+
+      - name: Upload build log (diagnostics)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-build-log
+          path: android/build.log
+
+      - name: Fail if gradle failed
+        if: steps.gradle.outcome != 'success'
+        run: exit 1
 
       - name: Rename APK
         run: |
