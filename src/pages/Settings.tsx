@@ -1,0 +1,261 @@
+/**
+ * Settings (spec §8.5): profile, college info, attendance rules, working
+ * days, notifications, theme, backup/restore, export, account management.
+ */
+import { useRef, useState } from 'react';
+import { useApp } from '../state';
+import { db } from '../core/db';
+import type { BackupFile } from '../core/export';
+import { exportJSON, exportCSV, importBackup } from '../core/export';
+import type { OverallMethod, Policy, UnitMode, Weekday } from '../core/types';
+import { uid } from '../core/types';
+import { weekdayName } from '../core/calendar';
+
+const ALL_DAYS: Weekday[] = [1, 2, 3, 4, 5, 6, 7];
+
+export function Settings() {
+  const { data, reload, theme, setTheme, profiles, switchProfile, deleteProfile, updateConfig } = useApp();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  const [profile, setProfile] = useState(() => ({
+    name: data?.profile.name ?? '',
+    college: data?.profile.college ?? '',
+    university: data?.profile.university ?? '',
+    course: data?.profile.course ?? '',
+    department: data?.profile.department ?? '',
+    semester: data?.profile.semester ?? '',
+    academicYear: data?.profile.academicYear ?? '',
+    section: data?.profile.section ?? '',
+  }));
+  const [policy, setPolicy] = useState(() => ({
+    minPercent: String(data?.policy.minPercent ?? 75),
+    warningPercent: String(data?.policy.warningPercent ?? 75),
+    defaulterPercent: String(data?.policy.defaulterPercent ?? 65),
+    unitMode: (data?.policy.unitMode ?? 'hours') as UnitMode,
+    periodLengthMinutes: String(data?.policy.periodLengthMinutes ?? 60),
+    overallMethod: (data?.policy.overallMethod ?? 'total_units') as OverallMethod,
+    allowPartial: data?.policy.allowPartial ?? true,
+  }));
+
+  if (!data) return null;
+  const cfg = data.config;
+
+  const saveProfile = async () => {
+    await db.profiles.update(data.profile.id, profile);
+    await reload();
+    setMsg('Profile saved.');
+  };
+
+  const savePolicy = async () => {
+    const mn = Number(policy.minPercent), wn = Number(policy.warningPercent), dn = Number(policy.defaulterPercent);
+    if ([mn, wn, dn].some((v) => Number.isNaN(v) || v < 0 || v > 100)) { setErr('Percentages must be 0–100.'); return; }
+    if (dn > wn || wn > mn) { setErr('Thresholds must satisfy defaulter ≤ warning ≤ required.'); return; }
+    setErr(null);
+    const row = await db.policies.where('profileId').equals(data.profile.id)
+      .first() as (Policy & { id?: number }) | undefined;
+    if (!row?.id) return;
+    await db.policies.update(row.id, {
+      minPercent: mn,
+      warningPercent: wn,
+      defaulterPercent: dn,
+      unitMode: policy.unitMode,
+      periodLengthMinutes: Math.max(1, Number(policy.periodLengthMinutes) || 60),
+      overallMethod: policy.overallMethod,
+      allowPartial: policy.allowPartial,
+    });
+    await reload();
+    setMsg('Attendance rules saved. Thresholds are informational guidance, not an official college decision.');
+  };
+
+  const toggleDay = (d: Weekday) => {
+    const days = cfg.workingDays.includes(d)
+      ? cfg.workingDays.filter((x) => x !== d)
+      : [...cfg.workingDays, d].sort((a, b) => a - b);
+    if (days.length === 0) { setErr('Keep at least one working day.'); return; }
+    setErr(null);
+    void updateConfig({ workingDays: days });
+  };
+
+  const doImport = async (file: File) => {
+    setMsg(null); setErr(null);
+    const text = await file.text();
+    const result = await importBackup(text, async (backup: BackupFile) => {
+      // Restore under a NEW profile id so the current data is untouched.
+      const newId = uid();
+      await db.profiles.add({ ...backup.profile, id: newId, createdAt: new Date().toISOString() });
+      await db.policies.add({ ...backup.policy, profileId: newId });
+      await db.configs.add({ ...backup.config, profileId: newId });
+      await db.subjects.bulkAdd(backup.subjects.map((s) => ({ ...s, profileId: newId, id: uid() })));
+      const subjMap = new Map(backup.subjects.map((s, i) => [s.id, uid()]));
+      await db.timetable.bulkAdd(backup.timetable.map((t) => ({ ...t, profileId: newId, id: uid(), subjectId: subjMap.get(t.subjectId) ?? t.subjectId })));
+      await db.events.bulkAdd(backup.events.map((e) => ({ ...e, profileId: newId, id: uid() })));
+      await db.cancellations.bulkAdd(backup.cancellations.map((c) => ({ ...c, profileId: newId, id: uid() })));
+      await db.records.bulkAdd(backup.records.map((r) => ({
+        ...r, profileId: newId, id: uid(),
+        subjectId: subjMap.get(r.subjectId) ?? r.subjectId,
+      })));
+    });
+    if (result.ok) {
+      setMsg(`Backup restored as a new profile — ${result.summary}. Switch to it via the profile list below.`);
+      await reload();
+    } else {
+      setErr(result.error ?? 'Import failed.');
+    }
+  };
+
+  return (
+    <>
+      <h1 style={{ fontSize: '1.2rem' }}>Settings</h1>
+
+      <div className="card">
+        <h2>Student profile</h2>
+        <div className="form-grid">
+          <label className="field"><span>Full name *</span>
+            <input value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} /></label>
+          <label className="field"><span>College</span>
+            <input value={profile.college} onChange={(e) => setProfile({ ...profile, college: e.target.value })} /></label>
+          <label className="field"><span>University</span>
+            <input value={profile.university} onChange={(e) => setProfile({ ...profile, university: e.target.value })} /></label>
+          <label className="field"><span>Course</span>
+            <input value={profile.course} onChange={(e) => setProfile({ ...profile, course: e.target.value })} /></label>
+          <label className="field"><span>Department</span>
+            <input value={profile.department} onChange={(e) => setProfile({ ...profile, department: e.target.value })} /></label>
+          <label className="field"><span>Semester</span>
+            <input value={profile.semester} onChange={(e) => setProfile({ ...profile, semester: e.target.value })} /></label>
+          <label className="field"><span>Academic year</span>
+            <input value={profile.academicYear} onChange={(e) => setProfile({ ...profile, academicYear: e.target.value })} /></label>
+          <label className="field"><span>Section</span>
+            <input value={profile.section} onChange={(e) => setProfile({ ...profile, section: e.target.value })} /></label>
+        </div>
+        <button className="btn primary small" onClick={() => void saveProfile()}>Save profile</button>
+      </div>
+
+      <div className="card">
+        <h2>Attendance rules</h2>
+        <p className="hint">Thresholds define colour bands in this app. They are informational —
+          not an official college decision.</p>
+        <div className="form-grid">
+          <label className="field"><span>Required % (safe boundary)</span>
+            <input type="number" min={0} max={100} value={policy.minPercent}
+              onChange={(e) => setPolicy({ ...policy, minPercent: e.target.value })} /></label>
+          <label className="field"><span>Warning / undertaking %</span>
+            <input type="number" min={0} max={100} value={policy.warningPercent}
+              onChange={(e) => setPolicy({ ...policy, warningPercent: e.target.value })} /></label>
+          <label className="field"><span>Defaulter % (below)</span>
+            <input type="number" min={0} max={100} value={policy.defaulterPercent}
+              onChange={(e) => setPolicy({ ...policy, defaulterPercent: e.target.value })} /></label>
+          <label className="field"><span>Unit mode</span>
+            <select value={policy.unitMode} onChange={(e) => setPolicy({ ...policy, unitMode: e.target.value as UnitMode })}>
+              <option value="hours">Hours</option>
+              <option value="periods">Periods</option>
+              <option value="sessions">Sessions / classes</option>
+            </select></label>
+          <label className="field"><span>Period length (min, for periods mode)</span>
+            <input type="number" min={1} value={policy.periodLengthMinutes}
+              onChange={(e) => setPolicy({ ...policy, periodLengthMinutes: e.target.value })} /></label>
+          <label className="field"><span>Overall method</span>
+            <select value={policy.overallMethod} onChange={(e) => setPolicy({ ...policy, overallMethod: e.target.value as OverallMethod })}>
+              <option value="total_units">Total attended ÷ total conducted (default)</option>
+              <option value="avg_subjects">Average of subject percentages</option>
+            </select></label>
+        </div>
+        <label className="checkbox-row">
+          <input type="checkbox" checked={policy.allowPartial}
+            onChange={(e) => setPolicy({ ...policy, allowPartial: e.target.checked })} />
+          Allow partial attendance (e.g. attended half a class)
+        </label>
+        <button className="btn primary small" onClick={() => void savePolicy()}>Save rules</button>
+      </div>
+
+      <div className="card">
+        <h2>Working days</h2>
+        <div className="checkbox-row" style={{ flexWrap: 'wrap' }}>
+          {ALL_DAYS.map((d) => (
+            <label key={d}>
+              <input type="checkbox" checked={cfg.workingDays.includes(d)} onChange={() => toggleDay(d)} />
+              {' '}{weekdayName(d)}
+            </label>
+          ))}
+        </div>
+        <div className="form-grid mt">
+          <label className="field"><span>College opens</span>
+            <input type="time" value={`${String(Math.floor(cfg.collegeOpenMin / 60)).padStart(2, '0')}:${String(cfg.collegeOpenMin % 60).padStart(2, '0')}`}
+              onChange={(e) => {
+                const [h, m] = e.target.value.split(':').map(Number);
+                void updateConfig({ collegeOpenMin: (h || 0) * 60 + (m || 0) });
+              }} /></label>
+          <label className="field"><span>College closes</span>
+            <input type="time" value={`${String(Math.floor(cfg.collegeCloseMin / 60)).padStart(2, '0')}:${String(cfg.collegeCloseMin % 60).padStart(2, '0')}`}
+              onChange={(e) => {
+                const [h, m] = e.target.value.split(':').map(Number);
+                void updateConfig({ collegeCloseMin: (h || 0) * 60 + (m || 0) });
+              }} /></label>
+          <label className="field"><span>Default lecture length (min)</span>
+            <input type="number" min={15} step={15} value={cfg.defaultLectureMinutes}
+              onChange={(e) => void updateConfig({ defaultLectureMinutes: Math.max(15, Number(e.target.value) || 60) })} /></label>
+        </div>
+      </div>
+
+      <div className="card">
+        <h2>Appearance & notifications</h2>
+        <div className="flex-between">
+          <span>Theme</span>
+          <div className="mark-toggle">
+            <button className={'mark-btn' + (theme === 'light' ? ' active present' : '')} onClick={() => setTheme('light')}>☀ Light</button>
+            <button className={'mark-btn' + (theme === 'dark' ? ' active absent' : '')} onClick={() => setTheme('dark')}>☾ Dark</button>
+          </div>
+        </div>
+        <label className="checkbox-row mt">
+          <input type="checkbox" checked={cfg.notificationsEnabled}
+            onChange={(e) => void updateConfig({ notificationsEnabled: e.target.checked })} />
+          Enable in-app reminder hints (browser notifications never sent without permission)
+        </label>
+      </div>
+
+      <div className="card">
+        <h2>Data</h2>
+        <div className="btn-row">
+          <button className="btn" onClick={() => exportJSON(data)}>⬇ Backup JSON</button>
+          <button className="btn" onClick={() => exportCSV(data.records)}>⬇ CSV export</button>
+          <button className="btn" onClick={() => fileRef.current?.click()}>⬆ Restore backup</button>
+        </div>
+        <input ref={fileRef} type="file" accept=".json,application/json" hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void doImport(f);
+            e.target.value = '';
+          }} />
+        <p className="hint">Everything is stored locally on this device (IndexedDB). A backup is a
+          plain JSON file you control — restoring it creates a new profile.</p>
+      </div>
+
+      {profiles.length > 1 && (
+        <div className="card">
+          <h2>Profiles</h2>
+          {profiles.map((p) => (
+            <div className="flex-between" key={p.id} style={{ padding: '6px 0' }}>
+              <span>{p.name}{p.id === data.profile.id ? ' (active)' : ''}</span>
+              {p.id !== data.profile.id && (
+                <button className="btn small" onClick={() => switchProfile(p.id)}>Switch</button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="card">
+        <h2>Danger zone</h2>
+        <button className="btn danger" onClick={() => {
+          if (window.confirm(`Delete profile "${data.profile.name}" and ALL its attendance data? This cannot be undone.`)) {
+            void deleteProfile();
+          }
+        }}>Delete this profile & all data</button>
+      </div>
+
+      {msg && <p className="small safe">{msg}</p>}
+      {err && <p className="error-text" role="alert">{err}</p>}
+    </>
+  );
+}

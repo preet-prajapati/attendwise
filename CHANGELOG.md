@@ -1,0 +1,24 @@
+# Changelog
+
+All notable changes to this project are documented here.
+Format follows [Keep a Changelog](https://keepachangelog.com/), versioning follows [Semantic Versioning](https://semver.org/).
+
+## [0.1.0] — 2026-12-25
+
+Initial public release.
+
+### Added
+- Duration-weighted attendance engine (unit modes: minutes, periods, sessions, hours)
+- Configurable policy per profile: minimum %, warning %, grace units, cancelled-session and partial-attendance handling
+- Multi-profile support with isolated data (Dexie/IndexedDB, versioned schema + migration)
+- Timetable editor with effective-from dating, weekday scheduling, college open/close window
+- Calendar: month view with per-day status, holiday and session-cancellation events
+- Fast daily marking flow with draft persistence and edit audit trail (editedCount)
+- Per-subject breakdown, weekly trends and attendance history pages
+- Recovery calculator (sessions needed to reach minimum) and attendance projections
+- JSON backup export/import and per-record CSV export
+- Installable offline PWA (service worker, web manifest), light/dark themes, mobile-first UI
+- Unit test suites for engine and calendar (32 tests)
+- Documentation: PRD, architecture, database schema, tech-stack rationale
+
+[0.1.0]: https://github.com/OWNER/attendwise/releases/tag/v0.1.0

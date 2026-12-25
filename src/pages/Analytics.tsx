@@ -1,0 +1,125 @@
+/**
+ * Analytics (spec §8.4): trends, subject comparison, distribution, projections.
+ * All charts come from the shared, dependency-free chart components.
+ */
+import { useApp, useDerived } from '../state';
+import { toCalendarConfig } from '../core/db';
+import { todayISO, upcomingSessions } from '../core/calendar';
+import { computeTotals, projectAttendance, subjectBreakdown } from '../core/engine';
+import { BarChart, LineChart } from '../components/charts';
+import { Empty } from '../components/ui';
+
+function Stat({ value, label, color }: { value: string | number; label: string; color?: string }) {
+  return (
+    <div className="stat">
+      <div className="value" style={color ? { color } : undefined}>{value}</div>
+      <div className="label">{label}</div>
+    </div>
+  );
+}
+
+export function Analytics() {
+  const { data } = useApp();
+  const d = useDerived();
+  if (!data || !d) return null;
+  const { totals, subjectTotals } = d;
+  const policy = data.policy;
+
+  // Monthly trend
+  const months = new Map<string, typeof data.records>();
+  for (const r of data.records) {
+    const key = r.date.slice(0, 7);
+    if (!months.has(key)) months.set(key, []);
+    months.get(key)!.push(r);
+  }
+  const monthKeys = [...months.keys()].sort();
+  const monthlyPercents = monthKeys.map((k) => computeTotals(months.get(k)!, policy).percent ?? 0);
+  const monthLabels = monthKeys.map((k) => {
+    const [y, m] = k.split('-');
+    return `${m}/${String(y).slice(2)}`;
+  });
+
+  // Absence distribution by subject
+  const absBySubject = subjectBreakdown(data.records, policy)
+    .map((s) => ({ label: s.subjectName.slice(0, 8), value: s.absences }))
+    .filter((x) => x.value > 0);
+
+  // Status distribution
+  const statusCounts = {
+    present: data.records.filter((r) => r.status === 'present').length,
+    absent: data.records.filter((r) => r.status === 'absent').length,
+    partial: data.records.filter((r) => r.status === 'partial').length,
+  };
+  const statusTotal = statusCounts.present + statusCounts.absent + statusCounts.partial || 1;
+
+  const cfg = toCalendarConfig(data);
+  const upcoming = upcomingSessions(cfg, data.records, todayISO(), 90);
+  const attendAll = projectAttendance(totals, upcoming, policy, 'attend_all');
+  const missOne = projectAttendance(totals, upcoming, policy, 'miss_first_n', 1);
+  const missTwo = projectAttendance(totals, upcoming, policy, 'miss_first_n', 2);
+
+  return (
+    <>
+      <div className="card">
+        <h2>Attendance distribution</h2>
+        <div className="stat-grid">
+          <Stat value={statusCounts.present} label={`Present (${Math.round((statusCounts.present / statusTotal) * 100)}%)`} color="var(--green)" />
+          <Stat value={statusCounts.absent} label={`Absent (${Math.round((statusCounts.absent / statusTotal) * 100)}%)`} color="var(--red)" />
+          <Stat value={statusCounts.partial} label="Partial" color="var(--amber)" />
+        </div>
+      </div>
+
+      <div className="card">
+        <h2>Overall monthly trend</h2>
+        {monthKeys.length < 2
+          ? <Empty text="At least two months of data are needed for a trend line." />
+          : <LineChart
+              labels={monthLabels}
+              series={[{ name: 'Attendance %', values: monthlyPercents, color: 'var(--primary)' }]}
+              height={220}
+            />}
+      </div>
+
+      <div className="card">
+        <h2>Subject comparison</h2>
+        {subjectTotals.length === 0
+          ? <Empty text="No subject data yet." />
+          : <BarChart
+              data={subjectTotals.map((s) => ({ label: s.subjectName.slice(0, 8), value: s.percent ?? 0 }))}
+              height={220}
+              color="var(--primary)"
+            />}
+        <p className="hint">Dashed line marks the default 75% reference.</p>
+      </div>
+
+      <div className="card">
+        <h2>Absences by subject</h2>
+        {absBySubject.length === 0
+          ? <Empty text="No absences recorded — great job!" />
+          : <BarChart data={absBySubject} height={200} color="var(--red)" />}
+      </div>
+
+      <div className="card">
+        <h2>Projection scenarios <span className="badge info">informational</span></h2>
+        <div className="stat-grid">
+          <Stat value={totals.percent === null ? '—' : `${totals.percent.toFixed(1)}%`} label="Current" />
+          <Stat
+            value={attendAll.percent === null ? '—' : `${attendAll.percent.toFixed(1)}%`}
+            label="Attend all upcoming"
+            color={attendAll.percent !== null && attendAll.percent >= policy.minPercent ? 'var(--green)' : 'var(--amber)'}
+          />
+          <Stat
+            value={missOne.percent === null ? '—' : `${missOne.percent.toFixed(1)}%`}
+            label="Miss next 1"
+            color="var(--amber)"
+          />
+          <Stat
+            value={missTwo.percent === null ? '—' : `${missTwo.percent.toFixed(1)}%`}
+            label="Miss next 2"
+            color={missTwo.percent !== null && missTwo.percent < policy.defaulterPercent ? 'var(--red)' : 'var(--amber)'}
+          />
+        </div>
+      </div>
+    </>
+  );
+}
