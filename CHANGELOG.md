@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versioning follo
 
 ## [Unreleased]
 
+## [0.4.1] — 2026-12-25
+
+### Fixed
+- **AI import model update**: Google retired `gemini-2.0-flash` (HTTP 404 on
+  every request). Default model is now `gemini-3.8-flash`, and if a model name
+  404s the request is automatically retried once with a known-good fallback.
+  The 404 error is also explained in plain language instead of raw API JSON.
+
 ## [0.4.0] — 2026-12-25
 
 ### Added
