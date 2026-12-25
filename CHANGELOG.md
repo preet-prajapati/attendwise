@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versioning follo
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-12-25
+
 ### Added
 - **Opt-in AI timetable import** (Timetable → “✨ AI import”): for dense official
   grids the on-device OCR can't read (time-column layouts, abbreviation legends),
@@ -12,6 +14,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versioning follo
   the JSON answer into the same validated rows as CSV/OCR import. Pure, unit-tested
   reply parser (`src/core/aiImport.ts`, 12 tests); key stored only in this browser's
   localStorage; clearly labeled opt-in — the offline OCR path stays the default.
+- PWA icons (192/512 PNG + apple-touch-icon) so the app installs properly on Android
+  and iOS home screens
 
 ## [0.3.0] — 2026-12-25
 
