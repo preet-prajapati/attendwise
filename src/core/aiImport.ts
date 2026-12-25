@@ -1,0 +1,159 @@
+/**
+ * Opt-in AI timetable recognition (v0.3). The plain OCR parser handles simple
+ * line/grid layouts, but dense official grids (time columns, abbreviation
+ * legends) need a vision model. This module is deliberately split:
+ *   - parseAiSlots / aiSlotsToRows: PURE and unit-tested, turn the model's
+ *     JSON answer into the same validated CsvRow[] pipeline as CSV/OCR import
+ *     (buildRow -> parseTimetableCSV), so nothing bypasses validation;
+ *   - recognizeWithGemini: the only network call, bring-your-own key, called
+ *     solely when the user presses "Recognise with AI".
+ */
+import {
+  buildRow, importableRows, type CsvRow, type SubjectForMatch,
+} from './csvImport';
+
+export { importableRows };
+
+/** Default model; users can bring any Gemini model name via the dialog. */
+export const DEFAULT_GEMINI_MODEL = 'gemini-2.0-flash';
+
+/** Key is stored ONLY in this browser's localStorage, never sent anywhere
+ *  except the Gemini API call the user explicitly triggers. */
+export const AI_KEY_STORAGE = 'attendwise.ai.geminiKey';
+
+export const AI_PROMPT = `You are reading a photo of a college class timetable.
+Extract every class slot and reply with STRICT JSON only, no prose, exactly:
+{"slots":[{"day":"Monday","start":"09:00","end":"10:00","subject":"Data Structures","code":"CS201","room":"Room 101"}]}
+Rules:
+- day: full weekday name (Monday..Sunday). Use the column headers.
+- start/end: 24h "HH:MM". Convert times like "9.00 AM" or "2:00 to 3.00 PM".
+- subject: FULL name. Expand abbreviations using any legend on the page
+  (e.g. "AP" -> "Android Programming"), e.g. "AP-LAB" -> "Android Programming - Practical".
+- code: subject code from a legend if present (e.g. IMCA13601), else empty string.
+- room: the room column value (e.g. "L-06", "LAB-5"), else empty string.
+- One object per filled cell. Skip breaks, empty cells and page furniture
+  (college name, faculty lists, signatures, W.E.F dates).
+- If the timetable spans weeks, still return the weekly pattern once.`;
+
+/**
+ * Pull the slot array out of a model reply. Tolerates markdown fences and
+ * surrounding prose; throws a friendly Error when the reply is unusable.
+ */
+export function parseAiSlots(raw: string): unknown[] {
+  const src = String(raw ?? '').trim();
+  if (src === '') throw new Error('The AI returned an empty answer.');
+  // Strip ```json ... ``` fences if present.
+  const fenced = src.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const body = (fenced ? fenced[1] : src).trim();
+  // Find the outermost JSON array or {"slots": [...]} object.
+  const start = body.search(/[\[{]/);
+  if (start === -1) throw new Error('The AI reply contained no JSON. Try again or use a clearer photo.');
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body.slice(start));
+  } catch {
+    throw new Error('The AI reply was not valid JSON. Try again.');
+  }
+  const arr = Array.isArray(parsed)
+    ? parsed
+    : (parsed as { slots?: unknown }).slots;
+  if (!Array.isArray(arr)) throw new Error('The AI reply had no "slots" array.');
+  return arr;
+}
+
+/**
+ * Validate each AI slot through the SAME tested row pipeline the CSV dialog
+ * uses. Invalid entries are collected as human-readable reasons instead of
+ * being silently dropped.
+ */
+export function aiSlotsToRows(
+  slots: unknown[],
+  subjects: SubjectForMatch[],
+): { rows: CsvRow[]; rejected: string[] } {
+  const rows: CsvRow[] = [];
+  const rejected: string[] = [];
+  slots.forEach((raw, i) => {
+    const label = `Slot ${i + 1}`;
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+      rejected.push(`${label}: not an object`);
+      return;
+    }
+    const s = raw as Record<string, unknown>;
+    const str = (v: unknown) => (v === null || v === undefined ? '' : String(v).trim());
+    const r = buildRow({
+      day: str(s.day),
+      start: str(s.start),
+      end: str(s.end),
+      subject: str(s.subject) || str(s.name),
+      code: str(s.code) || str(s.subjectCode) || undefined,
+      room: str(s.room) || str(s.venue) || undefined,
+    }, subjects);
+    if (r.error) {
+      rejected.push(`${label}: ${r.error}`);
+      return;
+    }
+    rows.push({ ...r, lineNo: i + 1 });
+  });
+  return { rows, rejected };
+}
+
+/** Strip the data-URL prefix so we can send raw base64 to the API. */
+export function dataUrlToBase64(dataUrl: string): string {
+  const i = dataUrl.indexOf(',');
+  return i === -1 ? dataUrl : dataUrl.slice(i + 1);
+}
+
+/**
+ * The ONLY network call in this feature: send the photo to Google Gemini with
+ * the user's own API key and return the model's text answer.
+ */
+export async function recognizeWithGemini(opts: {
+  apiKey: string;
+  imageBase64: string;
+  mimeType: string;
+  model?: string;
+  signal?: AbortSignal;
+}): Promise<string> {
+  const model = opts.model?.trim() || DEFAULT_GEMINI_MODEL;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': opts.apiKey },
+      body: JSON.stringify({
+        contents: [{
+          role: 'user',
+          parts: [
+            { text: AI_PROMPT },
+            { inline_data: { mime_type: opts.mimeType, data: opts.imageBase64 } },
+          ],
+        }],
+        generationConfig: { responseMimeType: 'application/json', temperature: 0 },
+      }),
+      signal: opts.signal,
+    });
+  } catch (e) {
+    if ((e as Error).name === 'AbortError') throw e;
+    throw new Error('Could not reach the Gemini API. Check your connection.');
+  }
+  if (!res.ok) {
+    if (res.status === 400 || res.status === 401 || res.status === 403) {
+      throw new Error('Gemini rejected the API key. Create one at aistudio.google.com (free) and paste it above.');
+    }
+    if (res.status === 429) {
+      throw new Error('Gemini rate limit reached for this key. Wait a minute and try again.');
+    }
+    const body = await res.text().catch(() => '');
+    throw new Error(`Gemini API error ${res.status}. ${body.slice(0, 160)}`);
+  }
+  const json = await res.json() as {
+    candidates?: { content?: { parts?: { text?: string }[] } }[];
+  };
+  const text = (json.candidates?.[0]?.content?.parts ?? [])
+    .map((p) => p.text ?? '').join('');
+  if (!text.trim()) {
+    throw new Error('Gemini returned an empty answer. Try a clearer, closer photo.');
+  }
+  return text;
+}
