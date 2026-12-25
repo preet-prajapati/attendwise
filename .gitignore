@@ -3,3 +3,6 @@ dist/
 *.tsbuildinfo
 .DS_Store
 *.local
+
+# Built APKs (published via GitHub Releases instead)
+*.apk

@@ -20,7 +20,7 @@ These enhancements are planned but deliberately **do not block the core product*
 
 ## v1.0 — reach & sync (optional by design)
 
-- [ ] **Android app** — Capacitor/Tauri wrapper over the existing PWA (stack chosen to keep this cheap)
+- [x] **Android app** — Capacitor wrapper over the PWA; debug APK published via GitHub Releases (`android.yml`, tag `v*` builds and attaches it automatically)
 - [ ] **Encrypted cloud backup** — user-held key, zero-knowledge design; explicitly opt-in
 - [ ] **Multi-device sync** — CRDT-style merge of local data once a sync backend exists
 - [ ] Timetable sharing between students (read-only links, no personal data)

@@ -17,6 +17,7 @@ Many colleges compute attendance as *attended sessions ÷ conducted sessions*, b
 - 📅 **Timetable & calendar** — weekly timetable, month calendar with per-day status, holiday/cancelled-session events
 - 📊 **Analytics** — per-subject breakdown, weekly trends, attendance history with edit audit trail
 - 📴 **Offline-first PWA** — everything in IndexedDB (Dexie); installable, works with no network
+- 🤖 **Android APK** — [download the latest debug APK from Releases](https://github.com/preet-prajapati/attendwise/releases) (no build tools needed) or install the PWA from the browser
 - 💾 **Backup & restore** — JSON export/import of a full profile, CSV export of per-session records
 - 🌗 **Light & dark themes**, mobile-first UI
 - 🔒 **Local-first** — zero telemetry, zero backend, data never leaves your device

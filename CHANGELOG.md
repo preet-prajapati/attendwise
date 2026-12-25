@@ -3,6 +3,16 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning follows [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] — 2026-12-25
+
+### Added
+- In-app onboarding tour for first-time users (re-playable from Settings)
+- Partial-attendance quick slider on the marking sheet
+- Week-at-a-glance card with swipe navigation and inline day marking
+- Optional weekly summary reminder (day-of-week configurable, local-only)
+- Missing PWA icons (192/512/apple-touch) so install prompts and home-screen tiles show the app icon
+- Capacitor wrapper + Android debug APK; `android.yml` builds and attaches the APK to GitHub Releases on `v*` tags
+
 ## [0.1.0] — 2026-12-25
 
 Initial public release.

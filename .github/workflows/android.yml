@@ -1,0 +1,60 @@
+name: Android APK
+
+# Builds the Capacitor-wrapped Android debug APK and attaches it to a
+# GitHub Release whenever a version tag (v*) is pushed, e.g.:
+#   git tag v0.2.0 && git push origin v0.2.0
+# Anyone can then download the APK from the Releases page — no build tools needed.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - run: npm ci
+      - name: Build web bundle
+        run: npm run build
+      - name: Sync Capacitor assets
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --console=plain
+
+      - name: Rename APK
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          [ "$VERSION" = "$GITHUB_REF_NAME" ] && VERSION="dev-$(git rev-parse --short HEAD)"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "AttendWise-$VERSION-debug.apk"
+          echo "APK_NAME=AttendWise-$VERSION-debug.apk" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: ${{ env.APK_NAME }}
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$APK_NAME" \
+            --title "AttendWise $GITHUB_REF_NAME (Android)" \
+            --notes "Debug-signed APK for testing. Install: enable 'Install unknown apps' for your browser/file manager, then open this APK on your phone.\n\nSHA256: $(sha256sum "$APK_NAME" | cut -d' ' -f1)" \
+            --latest=false
