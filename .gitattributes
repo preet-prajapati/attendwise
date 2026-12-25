@@ -1,0 +1,10 @@
+# Keep shell scripts LF so they stay executable/usable on Linux CI runners
+android/gradlew text eol=lf
+*.sh text eol=lf
+
+# Never touch binary artifacts (gradle wrapper jar, images, APKs)
+*.jar binary
+*.png binary
+*.jpg binary
+*.webp binary
+*.apk binary
