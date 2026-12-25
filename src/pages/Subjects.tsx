@@ -5,8 +5,8 @@ import { useState } from 'react';
 import { useApp } from '../state';
 import { toCalendarConfig } from '../core/db';
 import { todayISO, upcomingSessions } from '../core/calendar';
-import { computeTotals, recoveryPlan, unitLabel } from '../core/engine';
-import type { Subject, SubjectType } from '../core/types';
+import { computeTotals, policyForSubject, recoveryPlan, unitLabel } from '../core/engine';
+import type { Subject, SubjectPolicyOverride, SubjectType, UnitMode } from '../core/types';
 import { Ring, StatusBadge, Modal, Empty, fmtRange } from '../components/ui';
 import { SUBJECT_COLORS } from './Onboarding';
 import { statusFor } from '../core/engine';
@@ -18,6 +18,8 @@ export function SubjectForm({ initial, onSave, onClose }: {
   onSave: (patch: Omit<Subject, 'id' | 'profileId' | 'createdAt'>, id?: string) => Promise<void>;
   onClose: () => void;
 }) {
+  const { data } = useApp();
+  const policy = data?.policy;
   const [f, setF] = useState({
     name: initial?.name ?? '',
     code: initial?.code ?? '',
@@ -26,11 +28,47 @@ export function SubjectForm({ initial, onSave, onClose }: {
     defaultDurationMinutes: initial?.defaultDurationMinutes ?? 60,
     teacher: initial?.teacher ?? '',
   });
+  // Per-subject policy override (v0.3). Empty threshold boxes = keep profile value.
+  const [ov, setOv] = useState({
+    enabled: !!initial?.policyOverride,
+    unitMode: initial?.policyOverride?.unitMode ?? ('inherit' as UnitMode | 'inherit'),
+    periodLengthMinutes: String(initial?.policyOverride?.periodLengthMinutes ?? policy?.periodLengthMinutes ?? 60),
+    minPercent: initial?.policyOverride?.minPercent !== undefined ? String(initial.policyOverride.minPercent) : '',
+    warningPercent: initial?.policyOverride?.warningPercent !== undefined ? String(initial.policyOverride.warningPercent) : '',
+    defaulterPercent: initial?.policyOverride?.defaulterPercent !== undefined ? String(initial.policyOverride.defaulterPercent) : '',
+  });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
     if (!f.name.trim()) { setError('Subject name is required.'); return; }
+    let policyOverride: SubjectPolicyOverride | undefined;
+    if (ov.enabled) {
+      const o: SubjectPolicyOverride = {};
+      if (ov.unitMode !== 'inherit') o.unitMode = ov.unitMode;
+      if (ov.unitMode === 'periods') {
+        const pl = Number(ov.periodLengthMinutes);
+        if (!(pl > 0)) { setError('Period length must be a positive number.'); return; }
+        o.periodLengthMinutes = pl;
+      }
+      const min = Number(ov.minPercent);
+      const warn = Number(ov.warningPercent);
+      const def = Number(ov.defaulterPercent);
+      if (ov.minPercent.trim()) o.minPercent = min;
+      if (ov.warningPercent.trim()) o.warningPercent = warn;
+      if (ov.defaulterPercent.trim()) o.defaulterPercent = def;
+      const effMin = o.minPercent ?? policy?.minPercent ?? 0;
+      const effWarn = o.warningPercent ?? policy?.warningPercent ?? 0;
+      const effDef = o.defaulterPercent ?? policy?.defaulterPercent ?? 0;
+      const nums = [o.minPercent, o.warningPercent, o.defaulterPercent].filter((x) => x !== undefined) as number[];
+      if (nums.some((x) => Number.isNaN(x))) { setError('Thresholds must be numbers.'); return; }
+      if (effMin < effDef) { setError('Minimum % cannot be below the defaulter %.'); return; }
+      if (o.minPercent !== undefined && o.warningPercent !== undefined && o.minPercent < o.warningPercent) {
+        setError('Minimum % cannot be below the warning %.');
+        return;
+      }
+      if (Object.keys(o).length > 0) policyOverride = o;
+    }
     setBusy(true);
     try {
       await onSave({
@@ -41,6 +79,7 @@ export function SubjectForm({ initial, onSave, onClose }: {
         defaultDurationMinutes: Math.max(15, Number(f.defaultDurationMinutes) || 60),
         teacher: f.teacher.trim() || undefined,
         archived: initial?.archived ?? false,
+        policyOverride,
       }, initial?.id);
       onClose();
     } catch (e) {
@@ -80,6 +119,44 @@ export function SubjectForm({ initial, onSave, onClose }: {
           ))}
         </div>
       </div>
+      <div className="field" style={{ marginTop: 8 }}>
+        <label style={{ display: 'flex', gap: 8, alignItems: 'center', cursor: 'pointer' }}>
+          <input type="checkbox" checked={ov.enabled}
+            onChange={(e) => setOv({ ...ov, enabled: e.target.checked })} />
+          <span>Custom policy for this subject
+            <span className="muted small"> (e.g. labs count per session, lectures per hour)</span></span>
+        </label>
+        {ov.enabled && (
+          <div className="form-grid mt">
+            <label className="field"><span>Unit mode</span>
+              <select value={ov.unitMode} onChange={(e) => setOv({ ...ov, unitMode: e.target.value as UnitMode | 'inherit' })}>
+                <option value="inherit">Same as profile{policy ? ` (${policy.unitMode})` : ''}</option>
+                <option value="hours">hours</option>
+                <option value="periods">periods</option>
+                <option value="sessions">sessions</option>
+              </select></label>
+            {ov.unitMode === 'periods' && (
+              <label className="field"><span>Period length (min)</span>
+                <input type="number" min={15} step={5} value={ov.periodLengthMinutes}
+                  onChange={(e) => setOv({ ...ov, periodLengthMinutes: e.target.value })} /></label>
+            )}
+            <label className="field"><span>Minimum % (requirement)</span>
+              <input type="number" min={0} max={100} placeholder={policy ? String(policy.minPercent) : '75'}
+                value={ov.minPercent} onChange={(e) => setOv({ ...ov, minPercent: e.target.value })} /></label>
+            <label className="field"><span>Warning %</span>
+              <input type="number" min={0} max={100} placeholder={policy ? String(policy.warningPercent) : ''}
+                value={ov.warningPercent} onChange={(e) => setOv({ ...ov, warningPercent: e.target.value })} /></label>
+            <label className="field"><span>Defaulter %</span>
+              <input type="number" min={0} max={100} placeholder={policy ? String(policy.defaulterPercent) : ''}
+                value={ov.defaulterPercent} onChange={(e) => setOv({ ...ov, defaulterPercent: e.target.value })} /></label>
+          </div>
+        )}
+        <p className="hint small" style={{ margin: '4px 0 0' }}>
+          {policy
+            ? `Empty boxes keep your profile values (min ${policy.minPercent}%, warning ${policy.warningPercent}%, defaulter ${policy.defaulterPercent}%).`
+            : 'Empty boxes keep your profile policy values.'}
+        </p>
+      </div>
       {error && <p className="error-text" role="alert">{error}</p>}
       <div className="btn-row">
         <button className="btn primary" disabled={busy} onClick={() => void submit()}>
@@ -109,14 +186,16 @@ export function Subjects() {
         <div className="card"><Empty text="No subjects yet. Add one, then set up your timetable." /></div>
       )}
       {active.map((s) => {
-        const totals = computeTotals(data.records.filter((r) => r.subjectId === s.id), data.policy);
-        const level = statusFor(totals.percent, data.policy);
+        const eff = policyForSubject(s, data.policy);
+        const totals = computeTotals(data.records.filter((r) => r.subjectId === s.id), eff);
+        const level = statusFor(totals.percent, eff);
         return (
           <a key={s.id} href={`#/subjects/${s.id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
             <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <span className="dot" style={{ background: s.color, width: 12, height: 12, borderRadius: 6, flexShrink: 0 }} />
               <div style={{ flex: 1 }}>
                 <strong>{s.name}</strong>{s.code ? <span className="muted small"> · {s.code}</span> : ''}
+                {s.policyOverride && <span className="muted small" title="Custom policy for this subject"> ⚙ custom policy</span>}
                 <div className="small muted">{s.type} · {s.defaultDurationMinutes} min default</div>
               </div>
               <div style={{ textAlign: 'right' }}>
@@ -152,6 +231,18 @@ export function Subjects() {
   );
 }
 
+/** One-line description of a subject's policy override, for the detail card. */
+function describeOverride(o: SubjectPolicyOverride): string {
+  const bits: string[] = [];
+  if (o.unitMode) bits.push(`counts in ${o.unitMode}`);
+  if (o.periodLengthMinutes) bits.push(`${o.periodLengthMinutes} min periods`);
+  if (o.minPercent !== undefined) bits.push(`min ${o.minPercent}%`);
+  if (o.warningPercent !== undefined) bits.push(`warning ${o.warningPercent}%`);
+  if (o.defaulterPercent !== undefined) bits.push(`defaulter ${o.defaulterPercent}%`);
+  if (o.allowPartial !== undefined) bits.push(o.allowPartial ? 'partial allowed' : 'no partial');
+  return bits.join(' · ') || 'same as profile policy';
+}
+
 export function SubjectDetail({ id }: { id: string }) {
   const { data, updateSubject, deleteSubject } = useApp();
   const [editing, setEditing] = useState(false);
@@ -160,12 +251,13 @@ export function SubjectDetail({ id }: { id: string }) {
   if (!subject) return <div className="card"><Empty text="Subject not found. It may have been deleted." /></div>;
 
   const recs = data.records.filter((r) => r.subjectId === id);
-  const totals = computeTotals(recs, data.policy);
-  const level = statusFor(totals.percent, data.policy);
+  const eff = policyForSubject(subject, data.policy);
+  const totals = computeTotals(recs, eff);
+  const level = statusFor(totals.percent, eff);
   const cfg = toCalendarConfig(data);
   const upcoming = upcomingSessions(cfg, data.records, todayISO(), 90).filter((s) => s.subjectId === id);
-  const plan = recoveryPlan(totals, upcoming, data.policy);
-  const u = unitLabel(data.policy);
+  const plan = recoveryPlan(totals, upcoming, eff);
+  const u = unitLabel(eff);
 
   return (
     <>
@@ -188,6 +280,11 @@ export function SubjectDetail({ id }: { id: string }) {
           <Ring percent={totals.percent} size={96} />
           <div style={{ flex: 1 }}>
             <StatusBadge level={level} />
+            {subject.policyOverride && Object.keys(subject.policyOverride).length > 0 && (
+              <p className="small muted" style={{ margin: '4px 0 0' }}>
+                ⚙ Custom policy: {describeOverride(subject.policyOverride)}
+              </p>
+            )}
             <p className="small muted" style={{ marginTop: 6 }}>
               {totals.percent === null
                 ? 'No attendance recorded for this subject yet.'
@@ -195,7 +292,7 @@ export function SubjectDetail({ id }: { id: string }) {
             </p>
             {totals.percent !== null && plan.unitsNeeded > 0 && (
               <p className="small warning" style={{ margin: '4px 0 0' }}>
-                Attend the next {plan.sessionsNeeded.length} session(s) to reach {data.policy.minPercent}%
+                Attend the next {plan.sessionsNeeded.length} session(s) to reach {eff.minPercent}%
                 {plan.achievable ? '.' : ' — not achievable within scheduled sessions.'}
               </p>
             )}

@@ -4,7 +4,7 @@
  * figure and projection in the app is computed here (spec §7).
  */
 import type {
-  AttendanceRecord, Policy, ScheduledSession, StatusLevel, UnitMode,
+  AttendanceRecord, Policy, ScheduledSession, StatusLevel, Subject, UnitMode,
 } from './types';
 
 const EPS = 1e-9;
@@ -83,10 +83,43 @@ export function computeTotals(
 export interface SubjectTotals extends UnitTotals {
   subjectId: string;
   subjectName: string;
+  /** The policy this subject was calculated with (profile policy merged
+   *  with any per-subject override). v0.3: per-subject policies. */
+  effectivePolicy?: Policy;
 }
 
-/** Subject-wise attendance (Test H). Archived subjects included if they have records. */
-export function subjectBreakdown(records: AttendanceRecord[], policy: Policy): SubjectTotals[] {
+/**
+ * Merge a subject's optional policy override (v0.3) on top of the profile
+ * policy. Only DEFINED override keys win, so a partial override can never
+ * blank out profile values. Pure.
+ */
+export function policyForSubject(
+  subject: Pick<Subject, 'policyOverride'> | undefined,
+  policy: Policy,
+): Policy {
+  const o = subject?.policyOverride;
+  if (!o) return policy;
+  const merged: Policy = { ...policy };
+  if (o.unitMode !== undefined) merged.unitMode = o.unitMode;
+  if (o.periodLengthMinutes !== undefined) merged.periodLengthMinutes = o.periodLengthMinutes;
+  if (o.minPercent !== undefined) merged.minPercent = o.minPercent;
+  if (o.warningPercent !== undefined) merged.warningPercent = o.warningPercent;
+  if (o.defaulterPercent !== undefined) merged.defaulterPercent = o.defaulterPercent;
+  if (o.allowPartial !== undefined) merged.allowPartial = o.allowPartial;
+  return merged;
+}
+
+/**
+ * Subject-wise attendance (Test H). Archived subjects included if they have
+ * records. Pass `subjects` to apply per-subject policy overrides (v0.3):
+ * each subject is then computed with the profile policy merged with its own
+ * override (e.g. labs counting in sessions, lectures in hours).
+ */
+export function subjectBreakdown(
+  records: AttendanceRecord[],
+  policy: Policy,
+  subjects?: Subject[],
+): SubjectTotals[] {
   const bySubject = new Map<string, { name: string; recs: AttendanceRecord[] }>();
   for (const r of records) {
     if (!bySubject.has(r.subjectId)) {
@@ -94,10 +127,12 @@ export function subjectBreakdown(records: AttendanceRecord[], policy: Policy): S
     }
     bySubject.get(r.subjectId)!.recs.push(r);
   }
+  const byId = subjects ? new Map(subjects.map((s) => [s.id, s])) : undefined;
   const out: SubjectTotals[] = [];
   for (const [subjectId, { name, recs }] of bySubject) {
-    const t = computeTotals(recs, policy);
-    out.push({ subjectId, subjectName: name, ...t });
+    const effectivePolicy = policyForSubject(byId?.get(subjectId), policy);
+    const t = computeTotals(recs, effectivePolicy);
+    out.push({ subjectId, subjectName: name, effectivePolicy, ...t });
   }
   return out.sort((a, b) => a.subjectName.localeCompare(b.subjectName));
 }

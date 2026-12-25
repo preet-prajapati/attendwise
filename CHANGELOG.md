@@ -23,6 +23,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versioning follo
   semester sheet with summary, subject-wise table and a declaration/signature block for records
   submission; choose “Save as PDF” in the print dialog. Pure, unit-tested HTML builder
   (`src/core/reportPrint.ts`, 10 tests)
+- **Per-subject policies** (subject form → “Custom policy for this subject”): override the unit
+  mode (e.g. labs count per session while lectures count per hour), period length, or the
+  min/warning/defaulter thresholds for a single subject. Subject dashboards, breakdowns, the
+  eligibility calculator and the print report all honour overrides; the semester overall stays
+  on the profile policy. Pure merge helper (`policyForSubject`), 10 new tests
 
 ### Changed
 - `addSubject` now resolves to the new subject id (used by CSV import)

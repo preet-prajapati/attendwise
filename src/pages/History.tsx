@@ -101,7 +101,7 @@ export function History() {
             onClick={() => printSemesterReport({
               profile: data.profile,
               policy: data.policy,
-              subjectTotals: subjectBreakdown(data.records, data.policy),
+              subjectTotals: subjectBreakdown(data.records, data.policy, data.subjects),
               overall: overallAttendance(data.records, data.policy),
               records: data.records,
             })}

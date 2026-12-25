@@ -42,7 +42,7 @@ export function Analytics() {
   });
 
   // Absence distribution by subject
-  const absBySubject = subjectBreakdown(data.records, policy)
+  const absBySubject = subjectBreakdown(data.records, policy, data.subjects)
     .map((s) => ({ label: s.subjectName.slice(0, 8), value: s.absences }))
     .filter((x) => x.value > 0);
 

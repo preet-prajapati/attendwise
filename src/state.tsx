@@ -242,7 +242,7 @@ export function useDerived() {
   if (!data) return null;
   const totals = overallAttendance(data.records, data.policy);
   const status: StatusLevel = statusFor(totals.percent, data.policy);
-  const subjectTotals = subjectBreakdown(data.records, data.policy);
+  const subjectTotals = subjectBreakdown(data.records, data.policy, data.subjects);
   return { totals, status, subjectTotals, data };
 }
 

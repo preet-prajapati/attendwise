@@ -33,12 +33,28 @@ export interface Policy {
   allowPartial: boolean;       // offer partial attendance UI
 }
 
+/**
+ * v0.3: optional per-subject overrides on top of the profile policy —
+ * e.g. labs count in sessions while lectures count in hours, or one subject
+ * has a stricter minimum. Only keys that differ from the profile policy are
+ * stored; everything else falls back to the profile policy at calculation time.
+ */
+export interface SubjectPolicyOverride {
+  unitMode?: UnitMode;
+  periodLengthMinutes?: number;
+  minPercent?: number;
+  warningPercent?: number;
+  defaulterPercent?: number;
+  allowPartial?: boolean;
+}
+
 export interface Subject {
   id: string;
   profileId: string;
   name: string;
   code?: string;
   type: SubjectType;
+  policyOverride?: SubjectPolicyOverride;
   color: string;
   defaultDurationMinutes: number;
   teacher?: string;

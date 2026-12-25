@@ -13,7 +13,7 @@ These enhancements are planned but deliberately **do not block the core product*
 ## v0.3 — power features
 
 - [x] Timetable import from spreadsheet (CSV) — parser + preview dialog + template download; OCR from image still open
-- [ ] Multiple policies per subject (e.g. labs vs lectures weighted differently)
+- [x] Multiple policies per subject (e.g. labs vs lectures weighted differently) — per-subject policy overrides on unit mode + thresholds, honoured by dashboards, eligibility and the print report
 - [x] Exam-eligibility calculator using college-specific defaulter rules — rule presets + per-subject verdicts on Analytics
 - [x] Streaks and gentle nudges (non-judgmental, local-only)
 - [x] Printable/PDF semester report for records submission — print-first HTML sheet (Save as PDF) from History
