@@ -29,7 +29,7 @@ interface AppState {
   reload: () => Promise<void>;
   switchProfile: (id: string) => void;
   // mutations
-  addSubject: (s: Omit<Subject, 'id' | 'profileId' | 'createdAt' | 'archived'>) => Promise<void>;
+  addSubject: (s: Omit<Subject, 'id' | 'profileId' | 'createdAt' | 'archived'>) => Promise<string>; // resolves to the new id (v0.3: CSV import needs it)
   updateSubject: (id: string, patch: Partial<Subject>) => Promise<void>;
   deleteSubject: (id: string) => Promise<void>; // archives; records untouched
   addTimetableEntry: (e: Omit<TimetableEntry, 'id' | 'profileId'>) => Promise<void>;
@@ -149,15 +149,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } : null,
     reload,
     switchProfile: (id) => { setActiveProfileId(id); void reload(); },
-    addSubject: (s) => mutate(async () => {
-      await db.subjects.add({
-        ...s,
-        id: uid(),
-        profileId: requireData().profile.id,
-        archived: false,
-        createdAt: new Date().toISOString(),
-      } as Subject);
-    }),
+    addSubject: async (s) => {
+      const id = uid();
+      await mutate(async () => {
+        await db.subjects.add({
+          ...s,
+          id,
+          profileId: requireData().profile.id,
+          archived: false,
+          createdAt: new Date().toISOString(),
+        } as Subject);
+      });
+      return id;
+    },
     updateSubject: (id, patch) => mutate(async () => {
       await db.subjects.update(id, patch);
       // keep snapshot names in sync for future sessions only (history keeps its own snapshot)

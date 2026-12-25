@@ -12,10 +12,10 @@ These enhancements are planned but deliberately **do not block the core product*
 
 ## v0.3 — power features
 
-- [ ] Timetable import from image (OCR) or spreadsheet (CSV)
+- [x] Timetable import from spreadsheet (CSV) — parser + preview dialog + template download; OCR from image still open
 - [ ] Multiple policies per subject (e.g. labs vs lectures weighted differently)
 - [ ] Exam-eligibility calculator using college-specific defaulter rules
-- [ ] Streaks and gentle nudges (non-judgmental, local-only)
+- [x] Streaks and gentle nudges (non-judgmental, local-only)
 - [ ] Printable/PDF semester report for records submission
 
 ## v1.0 — reach & sync (optional by design)

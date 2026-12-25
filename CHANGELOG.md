@@ -3,6 +3,22 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **CSV timetable import** (Timetable → “Import CSV”): download a template, paste or upload a
+  spreadsheet export, preview every row, and import in one step. Flexible parsing (Mon…Sun or 1–7,
+  24h or AM/PM times, quoted cells, header optional). Rows are matched to existing subjects by
+  name or code; unknown subjects can be auto-created or skipped. Overlap warnings before saving.
+  Pure, unit-tested parser (`src/core/csvImport.ts`, 15 tests)
+- **Streaks & gentle nudges** (Home card): clean-day streak counter and best run, plus up to three
+  non-judgmental, local-only nudges (streak celebration, near-miss subject goal distance, unmarked
+  today). Nothing new is stored and nothing leaves the device. Pure, unit-tested
+  (`src/core/streaks.ts`, 14 tests)
+
+### Changed
+- `addSubject` now resolves to the new subject id (used by CSV import)
+
 ## [0.2.0] — 2026-12-25
 
 ### Added

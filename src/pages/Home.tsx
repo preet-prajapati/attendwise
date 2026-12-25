@@ -13,6 +13,7 @@ import {
 import { Ring, StatusBadge, Empty } from '../components/ui';
 import { DayMarking } from '../components/DayMarking';
 import { WeekAtGlance } from '../components/WeekAtGlance';
+import { buildNudges, computeStreaks } from '../core/streaks';
 
 function fmtUnits(u: number, mode: string): string {
   if (mode === 'hours') return `${+u.toFixed(2)} h`;
@@ -36,6 +37,16 @@ export function Home() {
   const shortfall = shortfallPoints(totals.percent, policy);
 
   const todayCount = expandDaySchedules(cfg, data.records, today, today)[0]?.sessions.length ?? 0;
+
+  // v0.3: streaks & gentle nudges — computed locally, nothing stored or sent.
+  const streak = computeStreaks(data.records, today);
+  const markedToday = new Set(
+    data.records.filter((r) => r.date === today && !r.cancelled).map((r) => r.subjectId),
+  );
+  const unmarkedToday = todayCount > 0 && expandDaySchedules(cfg, data.records, today, today)[0]
+    ?.sessions.some((s) => !markedToday.has(s.subjectId)) === true;
+  const nudges = buildNudges(streak, subjectTotals, policy, today, unmarkedToday);
+  const showStreak = streak.current > 0 || streak.longest > 0 || nudges.length > 0;
 
   return (
     <>
@@ -79,6 +90,33 @@ export function Home() {
         <div className="notice warn" role="alert">
           You are in the warning / undertaking band (below {policy.minPercent}%). Attending the next
           few sessions should recover it.
+        </div>
+      )}
+
+      {/* Streaks & nudges (v0.3) — hidden entirely for brand-new users */}
+      {showStreak && (
+        <div className="card">
+          <div className="flex-between">
+            <h2 style={{ margin: 0 }}>Streak & nudges</h2>
+            <span className="small muted">🌙 local only</span>
+          </div>
+          <div className="stat-grid mt">
+            <div className="stat">
+              <div className="value">🔥 {streak.current}</div>
+              <div className="label">Clean day{streak.current === 1 ? '' : 's'} running</div>
+            </div>
+            <div className="stat">
+              <div className="value">🏆 {streak.longest}</div>
+              <div className="label">Best run</div>
+            </div>
+          </div>
+          {nudges.length > 0 && (
+            <ul className="small" style={{ margin: '10px 0 0', paddingLeft: 18, listStyle: 'none' }}>
+              {nudges.map((nu) => (
+                <li key={nu.id} style={{ margin: '4px 0' }}>{nu.icon} {nu.text}</li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
