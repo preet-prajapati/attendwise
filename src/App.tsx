@@ -3,6 +3,7 @@
  */
 import { useEffect, useState } from 'react';
 import { useApp } from './state';
+import { maybeNotifyToday } from './core/notifications';
 import { Onboarding } from './pages/Onboarding';
 import { Home } from './pages/Home';
 import { Subjects } from './pages/Subjects';
@@ -70,6 +71,20 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
+
+  // Daily reminder: at most one notification per profile per day, and only
+  // when the profile enabled notifications AND the browser granted permission.
+  useEffect(() => {
+    if (!data) return;
+    maybeNotifyToday(data);
+    const onVisible = () => { if (document.visibilityState === 'visible') maybeNotifyToday(data); };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+    };
+  }, [data]);
 
   if (!ready) {
     return <div className="app-shell" style={{ placeItems: 'center' }}><p className="muted">Loading…</p></div>;

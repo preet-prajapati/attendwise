@@ -10,6 +10,10 @@ import { exportJSON, exportCSV, importBackup } from '../core/export';
 import type { OverallMethod, Policy, UnitMode, Weekday } from '../core/types';
 import { uid } from '../core/types';
 import { weekdayName } from '../core/calendar';
+import {
+  notificationsSupported, permissionState, requestNotificationPermission,
+  sendTestNotification, unmarkedToday,
+} from '../core/notifications';
 
 const ALL_DAYS: Weekday[] = [1, 2, 3, 4, 5, 6, 7];
 
@@ -209,9 +213,27 @@ export function Settings() {
         </div>
         <label className="checkbox-row mt">
           <input type="checkbox" checked={cfg.notificationsEnabled}
-            onChange={(e) => void updateConfig({ notificationsEnabled: e.target.checked })} />
-          Enable in-app reminder hints (browser notifications never sent without permission)
+            onChange={(e) => {
+              const on = e.target.checked;
+              if (on) void requestNotificationPermission(); // ask once, up front
+              void updateConfig({ notificationsEnabled: on });
+            }} />
+          Daily reminder notification for unmarked sessions
         </label>
+        {cfg.notificationsEnabled && (
+          <p className="hint mt">
+            {permissionState() === 'granted'
+              ? `✅ Enabled — you'll get one nudge per day while sessions are unmarked today${unmarkedToday(data) > 0 ? ` (${unmarkedToday(data)} pending now)` : ''}.`
+              : permissionState() === 'denied'
+                ? '🚫 Your browser has blocked notifications for this site — re-enable them in browser settings.'
+                : 'Permission not granted yet — toggle the switch again or allow notifications when prompted.'}
+          </p>
+        )}
+        {notificationsSupported() && permissionState() === 'granted' && (
+          <button className="btn small mt" onClick={() => {
+            if (!sendTestNotification()) setMsg('Could not show the notification.');
+          }}>Send test notification</button>
+        )}
       </div>
 
       <div className="card">
