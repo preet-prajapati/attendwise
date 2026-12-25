@@ -8,6 +8,7 @@ import { findOverlaps, weekdayName, todayISO } from '../core/calendar';
 import type { TimetableEntry, Weekday } from '../core/types';
 import { Modal, Empty } from '../components/ui';
 import { CsvImportDialog } from '../components/CsvImport';
+import { OcrImportDialog } from '../components/OcrImport';
 
 const toTimeInput = (min: number) =>
   `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
@@ -112,6 +113,7 @@ export function Timetable() {
   const { data, addTimetableEntry, updateTimetableEntry, deleteTimetableEntry } = useApp();
   const [showForm, setShowForm] = useState(false);
   const [showImport, setShowImport] = useState(false);
+  const [showOcrImport, setShowOcrImport] = useState(false);
   const [editing, setEditing] = useState<TimetableEntry | null>(null);
   if (!data) return null;
 
@@ -131,6 +133,7 @@ export function Timetable() {
         <h1 style={{ fontSize: '1.2rem' }}>Timetable</h1>
         <span className="btn-row" style={{ marginTop: 0 }}>
           <button className="btn small" onClick={() => setShowImport(true)}>⬆ Import CSV</button>
+          <button className="btn small" onClick={() => setShowOcrImport(true)}>📷 Import photo</button>
           <button className="btn primary small" onClick={() => { setEditing(null); setShowForm(true); }}>
             + Add slot
           </button>
@@ -184,6 +187,7 @@ export function Timetable() {
       )}
 
       {showImport && <CsvImportDialog onClose={() => setShowImport(false)} />}
+      {showOcrImport && <OcrImportDialog onClose={() => setShowOcrImport(false)} />}
     </>
   );
 }

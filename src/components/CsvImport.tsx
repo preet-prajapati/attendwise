@@ -8,13 +8,14 @@ import { useApp } from '../state';
 import {
   CSV_TEMPLATE, importableRows, parseTimetableCSV, type CsvRow,
 } from '../core/csvImport';
-import { findOverlaps, todayISO, weekdayName } from '../core/calendar';
-import { fmtMin, type TimetableEntry } from '../core/types';
+import { todayISO, weekdayName } from '../core/calendar';
+import { fmtMin } from '../core/types';
 import { Modal } from './ui';
-import { SUBJECT_COLORS } from '../pages/Onboarding';
+import { useRowImport } from './useRowImport';
 
 export function CsvImportDialog({ onClose }: { onClose: () => void }) {
-  const { data, addSubject, addTimetableEntry } = useApp();
+  const { data } = useApp();
+  const { run: runImport } = useRowImport();
   const [text, setText] = useState('');
   const [effectiveFrom, setEffectiveFrom] = useState(todayISO());
   const [unresolvedMode, setUnresolvedMode] = useState<'create' | 'skip'>('create');
@@ -44,54 +45,10 @@ export function CsvImportDialog({ onClose }: { onClose: () => void }) {
       : good.filter((r) => r.matchedSubjectId);
     if (importable.length === 0) { setErr('Nothing to import.'); return; }
 
-    // Warn about overlaps against the existing timetable and within the batch.
-    let overlapCount = 0;
-    const batch: TimetableEntry[] = [];
-    for (const r of importable) {
-      const candidate: Pick<TimetableEntry, 'dayOfWeek' | 'startMin' | 'endMin' | 'effectiveFrom' | 'effectiveTo'> = {
-        dayOfWeek: r.dayOfWeek!, startMin: r.startMin!, endMin: r.endMin!,
-        effectiveFrom, effectiveTo: undefined,
-      };
-      const clashes = [
-        ...findOverlaps(data!.timetable, candidate),
-        ...findOverlaps(batch, candidate),
-      ];
-      if (clashes.length > 0) overlapCount++;
-      batch.push({ ...candidate, id: `import-${r.lineNo}`, profileId: '', subjectId: '' } as TimetableEntry);
-    }
-    if (overlapCount > 0 &&
-        !window.confirm(`${overlapCount} of ${importable.length} rows overlap existing or imported slots.\nImport anyway?`)) {
-      return;
-    }
-
     setBusy(true);
     try {
-      // Create missing subjects first so timetable rows can reference them.
-      const idByLine = new Map<number, string>();
-      for (const r of good) {
-        if (r.matchedSubjectId) { idByLine.set(r.lineNo, r.matchedSubjectId); continue; }
-        if (unresolvedMode !== 'create') continue;
-        const subject = await addSubject({
-          name: r.subjectName ?? r.subjectCode ?? 'Untitled',
-          code: r.subjectCode || undefined,
-          type: 'lecture',
-          color: SUBJECT_COLORS[idByLine.size % SUBJECT_COLORS.length],
-          defaultDurationMinutes: data!.config.defaultLectureMinutes || 60,
-          teacher: undefined,
-        });
-        idByLine.set(r.lineNo, subject);
-      }
-      for (const r of importable) {
-        await addTimetableEntry({
-          dayOfWeek: r.dayOfWeek!,
-          startMin: r.startMin!,
-          endMin: r.endMin!,
-          subjectId: idByLine.get(r.lineNo)!,
-          effectiveFrom,
-          label: r.room || undefined,
-        });
-      }
-      onClose();
+      const added = await runImport({ rows: good, unresolvedMode, effectiveFrom });
+      if (added > 0) onClose();
     } catch (e) {
       setErr((e as Error).message);
     } finally {

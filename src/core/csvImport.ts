@@ -180,3 +180,21 @@ export function parseTimetableCSV(
 
 /** Rows that can be imported (no error). */
 export const importableRows = (rows: CsvRow[]): CsvRow[] => rows.filter((r) => !r.error);
+
+/**
+ * Build a single CSV row from already-extracted fields and run it through
+ * the SAME validation/matching the file path uses, so OCR-extracted rows and
+ * typed rows behave identically. Newlines inside fields are collapsed so one
+ * row can never spill into the next.
+ */
+export function buildRow(fields: {
+  day: string; start: string; end: string;
+  subject: string; code?: string; room?: string;
+}, subjects: SubjectForMatch[]): CsvRow {
+  const cells = [fields.day, fields.start, fields.end, fields.subject, fields.code ?? '', fields.room ?? ''];
+  const text = cells
+    .map((c) => String(c ?? '').replace(/[\r\n]+/g, ' ').trim())
+    .join(',');
+  const rows = parseTimetableCSV(text, subjects);
+  return rows[0] ?? { lineNo: 1, error: 'internal: row lost' };
+}
