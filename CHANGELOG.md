@@ -90,3 +90,14 @@ Initial public release.
 [0.1.0]: https://github.com/preet-prajapati/attendwise/releases/tag/v0.1.0
 [0.2.0]: https://github.com/preet-prajapati/attendwise/releases/tag/v0.2.0
 [0.3.0]: https://github.com/preet-prajapati/attendwise/releases/tag/v0.3.0
+
+## [0.4.2] — 2026-12-25
+
+### Fixed
+- **AI import could hang on "Recognising…" forever**:
+  - photos are now downscaled to 1600px JPEG before upload (a full-res phone
+    photo made the request crawl)
+  - Gemini 3.x models request `thinkingLevel: low` (timetable extraction
+    doesn't need deep thinking); auto-retries without it on older models
+  - hard 3-minute timeout with a friendly message instead of an infinite hang
+  - live elapsed-seconds counter and a **Cancel** button while recognising
