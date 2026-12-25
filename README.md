@@ -2,6 +2,10 @@
 
 **Open-source, duration-weighted attendance tracker for college students. Local-first PWA — no account, no server, your data stays on your device.**
 
+### 📱 [Try the live app → preet-prajapati.github.io/attendwise](https://preet-prajapati.github.io/attendwise/)
+
+Open it on your phone and use your browser's "Add to Home Screen" to install it as an app.
+
 Many colleges compute attendance as *attended sessions ÷ conducted sessions*, but lecture lengths vary — missing a 45-minute lab hurts differently than missing a 90-minute lecture. AttendWise weights attendance **by minutes**, so your percentage reflects real time in class.
 
 ## Features
