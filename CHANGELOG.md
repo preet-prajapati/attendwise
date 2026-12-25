@@ -3,7 +3,7 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.3.0] — 2026-12-25
 
 ### Added
 - **CSV timetable import** (Timetable → “Import CSV”): download a template, paste or upload a
@@ -28,6 +28,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versioning follo
   min/warning/defaulter thresholds for a single subject. Subject dashboards, breakdowns, the
   eligibility calculator and the print report all honour overrides; the semester overall stays
   on the profile policy. Pure merge helper (`policyForSubject`), 10 new tests
+- **Photo timetable import (on-device OCR)** (Timetable → “📷 Import photo”): snap a photo of a
+  printed timetable, Tesseract runs fully on-device in a web worker (the image never leaves the
+  phone), and the recognised text is shown in an editable preview before the same import flow as
+  CSV. Engine code is lazily loaded; works offline after first use. (`src/components/OcrImport.tsx`,
+  shared `useRowImport` hook)
 
 ### Changed
 - `addSubject` now resolves to the new subject id (used by CSV import)
@@ -61,3 +66,5 @@ Initial public release.
 - Documentation: PRD, architecture, database schema, tech-stack rationale
 
 [0.1.0]: https://github.com/preet-prajapati/attendwise/releases/tag/v0.1.0
+[0.2.0]: https://github.com/preet-prajapati/attendwise/releases/tag/v0.2.0
+[0.3.0]: https://github.com/preet-prajapati/attendwise/releases/tag/v0.3.0
