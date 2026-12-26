@@ -15,6 +15,7 @@ import {
   sendTestNotification, unmarkedToday,
 } from '../core/notifications';
 import { startTour } from '../components/Tour';
+import { AISettings } from './AISettings';
 
 const ALL_DAYS: Weekday[] = [1, 2, 3, 4, 5, 6, 7];
 
@@ -23,6 +24,7 @@ export function Settings() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [aiOpen, setAiOpen] = useState(false);
 
   const [profile, setProfile] = useState(() => ({
     name: data?.profile.name ?? '',
@@ -259,6 +261,19 @@ export function Settings() {
       </div>
 
       <div className="card">
+        <h2>AI &amp; smart tools</h2>
+        <div className="btn-row">
+          <button className="btn" onClick={() => setAiOpen(true)}>✦ AI provider settings…</button>
+          <a className="btn" href="#/assistant">✦ Assistant</a>
+          <a className="btn" href="#/whatif">◔ What-if simulator</a>
+        </div>
+        <p className="hint" style={{ marginTop: 8 }}>
+          Optional. The app is fully functional offline with no AI configured — the built-in
+          rule engine and deterministic engine do the heavy lifting either way.
+        </p>
+      </div>
+
+      <div className="card">
         <h2>Help</h2>
         <button className="btn" onClick={() => startTour()}>▶ Show the app tour again</button>
         <p className="hint" style={{ marginTop: 8 }}>
@@ -308,6 +323,8 @@ export function Settings() {
 
       {msg && <p className="small safe">{msg}</p>}
       {err && <p className="error-text" role="alert">{err}</p>}
+
+      {aiOpen && <AISettings onClose={() => setAiOpen(false)} />}
     </>
   );
 }

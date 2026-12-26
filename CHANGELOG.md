@@ -5,6 +5,52 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versioning follo
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-12-26
+
+### Added
+- **AI Attendance Assistant** (`#/assistant`): local-first, deterministic answers
+  from your own data — current %, per-subject standing, how many classes you can
+  safely miss, how fast you must recover — with optional AI providers for richer
+  phrasing. No cloud needed for the core answers; every figure comes from the
+  same engine math as the rest of the app.
+- **What-if simulator** (`#/whatif`): interactively project your attendance —
+  "what happens to each subject if I attend/miss next week?". Shows projected
+  percentage, subjects crossing the minimum, and the trend over the simulated
+  window. Pure, unit-tested projection core (`src/core/forecast.ts`, 21 tests).
+- **Multi-provider AI layer** (`src/ai/`): Gemini, OpenAI, Anthropic and local
+  Ollama behind one interface — provider/model pickers, capability detection
+  (vision vs text-only; local models are never assumed to see images), API keys
+  stored only in this browser's localStorage, timeouts with retry/cancel, and
+  graceful fallback when a provider errors.
+- **AI Settings** (Settings → "AI & smart tools"): provider, model and key
+  management, connection test, and an explicit consent toggle — all opt-in, with
+  the offline paths always available.
+- **Undo for attendance edits**: a one-tap undo for recent mark/unmark changes
+  (`src/core/undo.ts`, 7 tests).
+
+### Tests
+- New suites: forecast (21), undo (7), assistant facts (22), AI import (12).
+  Full suite: 182 tests.
+
+## [0.4.3] — 2026-12-25
+
+### Fixed
+- **AI import vs Google server spikes (503/429)**: instead of failing on
+  "model is experiencing high demand", the request now auto-retries after a
+  short pause and then rolls through fallback models (gemini-3.5-flash), all
+  cancellable and still covered by the 3-minute cap.
+
+## [0.4.2] — 2026-12-25
+
+### Fixed
+- **AI import could hang on "Recognising…" forever**:
+  - photos are now downscaled to 1600px JPEG before upload (a full-res phone
+    photo made the request crawl)
+  - Gemini 3.x models request `thinkingLevel: low` (timetable extraction
+    doesn't need deep thinking); auto-retries without it on older models
+  - hard 3-minute timeout with a friendly message instead of an infinite hang
+  - live elapsed-seconds counter and a **Cancel** button while recognising
+
 ## [0.4.1] — 2026-12-25
 
 ### Fixed
@@ -90,22 +136,3 @@ Initial public release.
 [0.1.0]: https://github.com/preet-prajapati/attendwise/releases/tag/v0.1.0
 [0.2.0]: https://github.com/preet-prajapati/attendwise/releases/tag/v0.2.0
 [0.3.0]: https://github.com/preet-prajapati/attendwise/releases/tag/v0.3.0
-
-## [0.4.2] — 2026-12-25
-
-### Fixed
-- **AI import could hang on "Recognising…" forever**:
-  - photos are now downscaled to 1600px JPEG before upload (a full-res phone
-    photo made the request crawl)
-  - Gemini 3.x models request `thinkingLevel: low` (timetable extraction
-    doesn't need deep thinking); auto-retries without it on older models
-  - hard 3-minute timeout with a friendly message instead of an infinite hang
-  - live elapsed-seconds counter and a **Cancel** button while recognising
-
-## [0.4.3] — 2026-12-25
-
-### Fixed
-- **AI import vs Google server spikes (503/429)**: instead of failing on
-  "model is experiencing high demand", the request now auto-retries after a
-  short pause and then rolls through fallback models (gemini-3.5-flash), all
-  cancellable and still covered by the 3-minute cap.

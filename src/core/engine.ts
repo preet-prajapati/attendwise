@@ -281,6 +281,85 @@ export function projectAttendance(
   };
 }
 
+/** A per-session decision for the What-if simulator (v0.5). */
+export type SessionDecision = 'present' | 'absent' | 'partial';
+
+/**
+ * Deterministic what-if replay (spec §6). Starts from the recorded totals and
+ * folds in a decision per upcoming session. Cancelled sessions never count.
+ * Partial credit is half the session weight — the same convention the marking
+ * UI uses — so simulations match what a real 'partial' mark would store.
+ * Pure: never writes records.
+ */
+export function simulateSubject(
+  records: AttendanceRecord[],
+  policy: Policy,
+  upcoming: { durationMinutes: number; cancelled?: boolean }[],
+  decisions: Array<SessionDecision | undefined>,
+): UnitTotals {
+  const base = computeTotals(records, policy);
+  let conducted = base.conductedUnits;
+  let attended = base.attendedUnits;
+  upcoming.forEach((s, i) => {
+    if (s.cancelled) return;
+    const w = sessionWeight(s.durationMinutes, policy);
+    conducted += w;
+    const d = decisions[i] ?? 'present';
+    if (d === 'present') attended += w;
+    else if (d === 'partial') attended += w / 2;
+  });
+  return {
+    ...base,
+    conductedUnits: conducted,
+    attendedUnits: attended,
+    percent: conducted > EPS ? (attended / conducted) * 100 : null,
+  };
+}
+
+/**
+ * Safe absence allowance: how many MORE sessions can be missed while staying
+ * at/above minPercent? floor(attended/target − conducted); 0 when already
+ * below the line; Infinity when nothing is conducted yet.
+ */
+export function safeAbsences(
+  attendedUnits: number,
+  conductedUnits: number,
+  minPercent: number,
+): number {
+  const t = minPercent / 100;
+  if (conductedUnits <= EPS || t <= EPS) return Infinity;
+  if (attendedUnits / conductedUnits + EPS < t) return 0;
+  if (t >= 1 - EPS) return Infinity; // 100% target: any miss is unsafe
+  const x = attendedUnits / t - conductedUnits;
+  return Math.max(0, Math.floor(x + EPS));
+}
+
+/**
+ * Percent after each upcoming session, assuming every decision from that
+ * point on is 'attend'. Feeds the simulator's forecast chart. Nulls appear
+ * only when nothing has been conducted yet.
+ */
+export function forecastCurve(
+  base: UnitTotals,
+  upcoming: { durationMinutes: number; cancelled?: boolean }[],
+  decisions: Array<SessionDecision | undefined>,
+  policy: Policy,
+): Array<number | null> {
+  let conducted = base.conductedUnits;
+  let attended = base.attendedUnits;
+  const out: Array<number | null> = [];
+  for (let i = 0; i < upcoming.length; i++) {
+    const s = upcoming[i];
+    if (s.cancelled) continue;
+    const w = sessionWeight(s.durationMinutes, policy);
+    conducted += w;
+    const d = decisions[i] ?? 'present';
+    attended += d === 'present' ? w : d === 'partial' ? w / 2 : 0;
+    out.push(conducted > EPS ? (attended / conducted) * 100 : null);
+  }
+  return out;
+}
+
 /** Unit label used in UI copy. */
 export function unitLabel(policy: Pick<Policy, 'unitMode'>): string {
   switch (policy.unitMode) {

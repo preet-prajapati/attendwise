@@ -109,6 +109,59 @@ export function dataUrlToBase64(dataUrl: string): string {
 }
 
 /**
+ * v0.5: recognize a timetable photo through ANY configured AI provider, not
+ * just Gemini. Same contract as recognizeWithGemini (returns the model's raw
+ * text; the caller validates via parseAiSlots/aiSlotsToRows).
+ *
+ * Capability check matters: local servers (Ollama, llama.cpp) only handle
+ * images when the user's specific model does AND they declared it. We never
+ * assume — an undeclared local model gets a friendly error pointing at the
+ * offline OCR path instead of a garbled reply.
+ */
+export async function recognizeWithProvider(opts: {
+  dataUrl: string;
+  config: import('../ai/providers/types').AIProviderConfig;
+  model?: string;
+  signal?: AbortSignal;
+}): Promise<string> {
+  const { getProvider } = await import('../ai/providers');
+  const { AiError, dataUrlParts } = await import('../ai/providers/types');
+  const provider = getProvider(opts.config.provider);
+  const caps = provider.capabilities(opts.config);
+  if (!caps.vision) {
+    throw new AiError(
+      'config',
+      opts.config.provider === 'gemini'
+        ? 'This provider does not accept images.'
+        : 'Your local model is not marked as image-capable. Use the offline OCR button instead, or tick "this local model accepts images" in Settings → AI if it really does (e.g. llava, qwen-vl).',
+    );
+  }
+  if (opts.config.provider === 'gemini') {
+    // Reuse the hardened Gemini path (model fallbacks, overload retries,
+    // thinkingConfig handling) — it already is the provider adapter for Gemini.
+    const { mimeType, base64 } = dataUrlParts(opts.dataUrl);
+    return recognizeWithGemini({
+      apiKey: opts.config.apiKey ?? '',
+      imageBase64: base64,
+      mimeType,
+      model: opts.model,
+      signal: opts.signal,
+    });
+  }
+  return provider.generate(
+    {
+      blocks: [
+        { type: 'text', text: AI_PROMPT },
+        { type: 'image', dataUrl: opts.dataUrl },
+      ],
+      temperature: 0,
+      signal: opts.signal,
+    },
+    { ...opts.config, model: opts.model?.trim() || opts.config.model },
+  );
+}
+
+/**
  * The ONLY network call in this feature: send the photo to Google Gemini with
  * the user's own API key and return the model's text answer.
  */

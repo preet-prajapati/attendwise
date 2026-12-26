@@ -13,9 +13,11 @@ import { CalendarPage } from './pages/CalendarPage';
 import { History } from './pages/History';
 import { Analytics } from './pages/Analytics';
 import { Settings } from './pages/Settings';
+import { WhatIf } from './pages/WhatIf';
+import { Assistant } from './pages/Assistant';
 
 interface Route {
-  page: 'home' | 'subjects' | 'subject' | 'timetable' | 'calendar' | 'history' | 'analytics' | 'settings';
+  page: 'home' | 'subjects' | 'subject' | 'timetable' | 'calendar' | 'history' | 'analytics' | 'settings' | 'whatif' | 'assistant';
   param?: string;
 }
 
@@ -28,6 +30,8 @@ function parseRoute(hash: string): Route {
   if (path.startsWith('calendar')) return { page: 'calendar' };
   if (path.startsWith('history')) return { page: 'history' };
   if (path.startsWith('analytics')) return { page: 'analytics' };
+  if (path.startsWith('whatif') || path.startsWith('simulator')) return { page: 'whatif' };
+  if (path.startsWith('assistant')) return { page: 'assistant' };
   if (path.startsWith('settings')) return { page: 'settings' };
   return { page: 'home' };
 }
@@ -117,6 +121,8 @@ export default function App() {
       case 'calendar': return <CalendarPage />;
       case 'history': return <History />;
       case 'analytics': return <Analytics />;
+      case 'whatif': return <WhatIf />;
+      case 'assistant': return <Assistant />;
       case 'settings': return <Settings />;
       default: return <Home />;
     }
@@ -131,6 +137,7 @@ export default function App() {
           <div className="sub">{data.profile.name}{data.profile.college ? ` · ${data.profile.college}` : ''}</div>
         </div>
         <div className="header-spacer" />
+        <a className="btn small" href="#/assistant">✦ Ask</a>
         <a className="btn small" href="#/timetable">Timetable</a>
         <a className="btn small" href="#/history">History</a>
       </header>
