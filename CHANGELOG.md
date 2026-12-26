@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versioning follo
 
 ## [Unreleased]
 
+## [0.5.1] — 2026-12-26
+
+### Fixed
+- **Gallery access for photo imports** (AI import & OCR photo import): the
+  pickers forced the camera directly via `capture="environment"`, so on Android
+  (APK and PWA) there was no way to choose an already-saved timetable photo.
+  Both modals now offer two explicit buttons — **📷 Take photo** (camera) and
+  **🖼️ From gallery** (system picker). Capacitor's WebView only launches the
+  camera intent when the `capture` attribute is present; without it the system
+  photo/document picker opens, giving full gallery access.
+
 ## [0.5.0] — 2026-12-26
 
 ### Added

@@ -24,6 +24,7 @@ export function OcrImportDialog({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const galleryRef = useRef<HTMLInputElement>(null);
 
   const rows = useMemo(
     () => (text.trim() ? parseOcrText(text, data?.subjects ?? []) : []),
@@ -104,8 +105,16 @@ export function OcrImportDialog({ onClose }: { onClose: () => void }) {
 
       <div className="btn-row">
         <button className="btn small" disabled={busy}
-          onClick={() => fileRef.current?.click()}>📷 Photo…</button>
+          onClick={() => fileRef.current?.click()}>📷 Take photo</button>
         <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void onPickFile(f);
+            e.target.value = '';
+          }} />
+        <button className="btn small" disabled={busy}
+          onClick={() => galleryRef.current?.click()}>🖼️ From gallery</button>
+        <input ref={galleryRef} type="file" accept="image/*" hidden
           onChange={(e) => {
             const f = e.target.files?.[0];
             if (f) void onPickFile(f);
