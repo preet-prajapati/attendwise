@@ -16,9 +16,24 @@ These enhancements are planned but deliberately **do not block the core product*
 - [x] Timetable import from image (OCR) — on-device tesseract.js (WASM), LINE + GRID layouts, editable-text preview before importing
 - [x] Multiple policies per subject (e.g. labs vs lectures weighted differently) — per-subject policy overrides on unit mode + thresholds, honoured by dashboards, eligibility and the print report
 - [x] Exam-eligibility calculator using college-specific defaulter rules — rule presets + per-subject verdicts on Analytics
-- [x] Opt-in AI timetable import — Google Gemini vision with the user's own API key (BYO), strict-JSON output validated by the shared import pipeline; on-device OCR remains the default (added beyond the original plan to cover dense official grid timetables)
+- [x] Opt-in AI timetable import — Google Gemini vision with the user's own API key (BYO), strict-JSON output validated by the shared import pipeline; on-device OCR remains the default (added beyond the original plan to cover dense official grid timetables; expanded to Gemini/OpenAI/Anthropic/Ollama in v0.5)
 - [x] Streaks and gentle nudges (non-judgmental, local-only)
 - [x] Printable/PDF semester report for records submission — print-first HTML sheet (Save as PDF) from History
+
+## v0.4 — AI import hardening
+
+- [x] Photo auto-downscaling before upload (1600px JPEG) — faster, cheaper requests
+- [x] Hard timeout, live elapsed counter and cancel button — no more "stuck at recognising"
+- [x] Gemini 3.x low-thinking mode with auto-retry for older models
+- [x] Stricter JSON validation with a rejected-slots preview before import
+
+## v0.5 — AI assistant & forecasting
+
+- [x] **AI attendance assistant** (`#/assistant`) — deterministic, local-first answers from your own data (current %, recovery needed, safe-absence allowance), optional AI providers for richer phrasing
+- [x] **What-if simulator** (`#/whatif`) — project attendance if you attend/miss next week; pure, unit-tested projection core (`src/core/forecast.ts`)
+- [x] **Multi-provider AI layer** — Gemini, OpenAI, Anthropic and local Ollama behind one interface; BYO keys stored only on-device, capability detection (vision vs text), fully opt-in
+- [x] Undo stack for attendance edits (`src/core/undo.ts`)
+- [x] Gallery picker for photo imports (v0.5.1) — "Take photo" + "From gallery" buttons instead of camera-only
 
 ## v1.0 — reach & sync (optional by design)
 

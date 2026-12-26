@@ -1,5 +1,9 @@
 # AttendWise
 
+![CI](https://github.com/preet-prajapati/attendwise/actions/workflows/ci.yml/badge.svg)
+![Android APK](https://github.com/preet-prajapati/attendwise/actions/workflows/android.yml/badge.svg)
+![Latest release](https://img.shields.io/github/v/release/preet-prajapati/attendwise)
+
 **Open-source, duration-weighted attendance tracker for college students. Local-first PWA — no account, no server, your data stays on your device.**
 
 ### 📱 [Try the live app → preet-prajapati.github.io/attendwise](https://preet-prajapati.github.io/attendwise/)
@@ -15,7 +19,7 @@ Many colleges compute attendance as *attended sessions ÷ conducted sessions*, b
 - 📐 **Policy engine** — minimum percentage, warning threshold, grace units, cancelled-session handling, partial-attendance rules
 - 🚑 **Recovery calculator** — exactly how many upcoming sessions you must attend to reach the minimum, plus "what if I miss the next one" projections
 - 📅 **Timetable & calendar** — weekly timetable, month calendar with per-day status, holiday/cancelled-session events
-- 📷 **Timetable import** — CSV spreadsheets or photos (on-device OCR by default), plus an optional ✨ AI import (Gemini, OpenAI, Anthropic, or local Ollama — your own API keys) for dense official grid timetables; everything goes through the same validated preview pipeline
+- 📷 **Timetable import** — CSV spreadsheets or photos taken with the camera **or picked from the gallery** (on-device OCR by default), plus an optional ✨ AI import (Gemini, OpenAI, Anthropic, or local Ollama — your own API keys) for dense official grid timetables; everything goes through the same validated preview pipeline
 - 🤖 **AI attendance assistant** — ask questions about your own attendance in plain language; deterministic, local-first answers with optional AI providers for richer phrasing
 - 📈 **What-if simulator** — project what happens if you attend or miss next week: projected percentage per subject, who drops below the minimum, and the trend over the simulated window
 - 📊 **Analytics** — per-subject breakdown, weekly trends, attendance history with edit audit trail
@@ -44,7 +48,7 @@ npm run preview    # serve the production build locally
 | Command | Description |
 |---|---|
 | `npm run dev` | Vite dev server with hot reload |
-| `npm test` | Run the vitest suites (engine + calendar) |
+| `npm test` | Run all vitest suites (engine, calendar, imports, forecast, assistant, …) |
 | `npm run test:watch` | Tests in watch mode |
 | `npm run build` | Type-check + production build (PWA) |
 | `npm run preview` | Serve `dist/` locally |

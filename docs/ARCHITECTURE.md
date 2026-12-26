@@ -38,17 +38,27 @@ src/
     db.ts          # Dexie/IndexedDB schema + repositories (the only I/O layer)
     draft.ts       # Local draft persistence for in-progress marking
     export.ts      # CSV / JSON export & printable report data
-  components/      # Reusable UI components (cards, charts, badges, modals)
+    aiImport.ts    # Strict JSON validation for AI timetable imports
+    forecast.ts    # Pure what-if projection math (v0.5)
+    undo.ts        # Session-scoped undo stack for attendance edits (v0.5)
+  ai/              # Opt-in AI layer (v0.5) — never required for core features
+    settings.ts    # Provider/model/key config (localStorage, BYO keys only)
+    providers/     # Gemini, OpenAI, Anthropic, Ollama adapters + capability detection
+    assistant/     # Deterministic local answer engine (facts.ts) + phrasing layer
+  components/      # Reusable UI components (cards, charts, badges, modals,
+                   #   import wizards)
   pages/           # Routed screens (Onboarding, Dashboard, Subject, History,
-                   #   Analytics, Settings)
+                   #   Analytics, Settings, Assistant, WhatIf, AISettings)
   state.ts         # Lightweight app store (React context + repository hooks)
   styles.css       # Design system (CSS custom properties, light/dark themes)
   main.tsx, App.tsx
- tests/            # Vitest unit tests: engine + calendar (Scenarios A–L)
+ tests/            # Vitest unit tests (12 suites): engine, calendar, imports,
+                   #   eligibility, streaks, forecast, undo, assistant facts
 ```
 
-**Hard rule (spec §7):** all attendance math lives in `core/engine.ts` and
-`core/calendar.ts`. No component ever recomputes percentages on its own.
+**Hard rule (spec §7):** all attendance math lives in `core/engine.ts`,
+`core/calendar.ts` and `core/forecast.ts`. No component ever recomputes
+percentages on its own.
 
 ## 3. Data Flow
 
@@ -123,6 +133,9 @@ UI when `Policy.allowPartial` is true (spec §5.4).
 - **Vitest** unit tests for the pure core: Scenarios A–K from spec §18 plus
   recovery math (J), timetable-change immutability (K) and profile scoping
   helper (L).
+- Later suites extend the same pure-core rule: CSV/AI/OCR import parsing &
+  validation, eligibility rules, streaks, the what-if forecast core (21 tests),
+  the undo stack and assistant facts — 12 suites, 182 tests in total.
 - Browser verification of key workflows (onboarding → marking → dashboard).
 - `npm run build` must succeed; tests must actually run (never marked passed
   without execution).
