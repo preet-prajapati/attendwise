@@ -40,11 +40,8 @@ export function Home() {
 
   // v0.3: streaks & gentle nudges — computed locally, nothing stored or sent.
   const streak = computeStreaks(data.records, today);
-  const markedToday = new Set(
-    data.records.filter((r) => r.date === today && !r.cancelled).map((r) => r.subjectId),
-  );
-  const unmarkedToday = todayCount > 0 && expandDaySchedules(cfg, data.records, today, today)[0]
-    ?.sessions.some((s) => !markedToday.has(s.subjectId)) === true;
+  const unmarkedToday = expandDaySchedules(cfg, data.records, today, today)[0]
+    ?.sessions.some(s => !s.cancelled && (!s.record || s.record.status === 'unmarked')) === true;
   const nudges = buildNudges(streak, subjectTotals, policy, today, unmarkedToday);
   const showStreak = streak.current > 0 || streak.longest > 0 || nudges.length > 0;
 
@@ -137,12 +134,12 @@ export function Home() {
           </p>
         ) : (
           <>
-            <p style={{ margin: '8px 0' }}>
+            {plan.achievable && <p style={{ margin: '8px 0' }}>
               Attend the next <strong>{plan.sessionsNeeded.length}</strong> of your next{' '}
               {plan.sessionsAvailable} scheduled session(s)
               {' '}({fmtUnits(plan.unitsNeeded, policy.unitMode)} — {unitLabel(policy)})
               {' '}to reach <strong>{policy.minPercent}%</strong>.
-            </p>
+            </p>}
             {!plan.achievable && (
               <div className="notice danger">
                 Not achievable within the next {plan.sessionsAvailable} scheduled sessions — even

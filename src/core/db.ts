@@ -2,6 +2,7 @@
  * IndexedDB persistence via Dexie. The ONLY module that performs I/O.
  * All queries are scoped by profileId (data isolation between profiles).
  */
+import { applyClosures } from './calendar';
 import Dexie, { type Table } from 'dexie';
 import type {
   AttendanceRecord, CalendarEvent, CalendarConfig, Policy, Profile,
@@ -90,9 +91,11 @@ export async function createProfile(
   defaults: { policy: Omit<Policy, 'profileId'>; config: Omit<AppConfig, 'profileId'> },
 ): Promise<Profile> {
   const profile: Profile = { ...data, id: uid(), createdAt: new Date().toISOString() };
-  await db.profiles.add(profile);
-  await db.policies.add({ profileId: profile.id, ...defaults.policy });
-  await db.configs.add({ profileId: profile.id, ...defaults.config });
+  await db.transaction('rw', [db.profiles, db.policies, db.configs], async () => {
+    await db.profiles.add(profile);
+    await db.policies.add({ profileId: profile.id, ...defaults.policy });
+    await db.configs.add({ profileId: profile.id, ...defaults.config });
+  });
   return profile;
 }
 
@@ -120,6 +123,7 @@ export interface ProfileData {
   events: CalendarEvent[];
   cancellations: SessionCancellation[];
   records: AttendanceRecord[];
+  rawRecords?: AttendanceRecord[];
 }
 
 export async function loadProfileData(profileId: string): Promise<ProfileData> {
@@ -135,7 +139,9 @@ export async function loadProfileData(profileId: string): Promise<ProfileData> {
       db.records.where('profileId').equals(profileId).toArray(),
     ]);
   if (!profile || !policy || !config) throw new Error(`Profile ${profileId} incomplete`);
-  return { profile, policy, config, subjects, timetable, events, cancellations, records };
+  const calendar = { workingDays: config.workingDays, subjects, timetable, events, cancellations };
+  return { profile, policy, config, subjects, timetable, events, cancellations,
+    rawRecords: records, records: applyClosures(records, calendar) };
 }
 
 export function toCalendarConfig(d: {

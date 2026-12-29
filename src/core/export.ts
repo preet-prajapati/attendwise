@@ -32,7 +32,7 @@ export function buildBackup(d: ProfileData): BackupFile {
     timetable: d.timetable,
     events: d.events,
     cancellations: d.cancellations,
-    records: d.records,
+    records: d.rawRecords ?? d.records,
   };
 }
 
@@ -96,7 +96,11 @@ export async function importBackup(
       !Array.isArray(data.cancellations)) {
     return { ok: false, error: 'Backup file is missing required sections.' };
   }
-  await save(data);
+  try {
+    await save(data);
+  } catch (error) {
+    return { ok: false, error: 'Restore failed. ' + (error as Error).message };
+  }
   return { ok: true, summary: `Restored ${data.records.length} attendance records, ${data.subjects.length} subjects.` };
 }
 

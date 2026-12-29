@@ -3,6 +3,8 @@
  * CsvRow[] from either parser, creates missing subjects, checks overlaps,
  * and writes timetable entries through the normal state mutations.
  */
+import { db } from '../core/db';
+import { uid, type Subject } from '../core/types';
 import { useApp } from '../state';
 import { importableRows, type CsvRow } from '../core/csvImport';
 import { findOverlaps } from '../core/calendar';
@@ -10,7 +12,7 @@ import type { TimetableEntry } from '../core/types';
 import { SUBJECT_COLORS } from '../pages/Onboarding';
 
 export function useRowImport() {
-  const { data, addSubject, addTimetableEntry } = useApp();
+  const { data, reload } = useApp();
 
   const run = async (opts: {
     rows: CsvRow[];
@@ -45,34 +47,42 @@ export function useRowImport() {
       return 0; // user cancelled
     }
 
-    // Create missing subjects first so timetable rows can reference them.
-    const idByLine = new Map<number, string>();
-    for (const r of good) {
-      if (r.matchedSubjectId) { idByLine.set(r.lineNo, r.matchedSubjectId); continue; }
-      if (unresolvedMode !== 'create') continue;
-      const subject = await addSubject({
-        name: r.subjectName ?? r.subjectCode ?? 'Untitled',
-        code: r.subjectCode || undefined,
-        type: 'lecture',
-        color: SUBJECT_COLORS[idByLine.size % SUBJECT_COLORS.length],
-        defaultDurationMinutes: data!.config.defaultLectureMinutes || 60,
-        teacher: undefined,
-      });
-      idByLine.set(r.lineNo, subject);
-    }
-    let added = 0;
-    for (const r of importable) {
-      await addTimetableEntry({
-        dayOfWeek: r.dayOfWeek!,
-        startMin: r.startMin!,
-        endMin: r.endMin!,
-        subjectId: idByLine.get(r.lineNo)!,
-        effectiveFrom,
-        label: r.room || undefined,
-      });
-      added++;
-    }
-    return added;
+    if (!data) throw Error('Select a profile first.');
+    const profileId = data.profile.id;
+    const count = await db.transaction('rw', [db.subjects, db.timetable], async () => {
+      const subjects = await db.subjects.where('profileId').equals(profileId).toArray();
+      const slots = await db.timetable.where('profileId').equals(profileId).toArray();
+      const norm = (s?: string) => s?.trim().toLowerCase();
+      const additions: Subject[] = [];
+      const entries: TimetableEntry[] = [];
+      for (const row of importable) {
+        const code = norm(row.subjectCode), name = norm(row.subjectName);
+        let subject = subjects.find(s => !s.archived && (s.id === row.matchedSubjectId ||
+          (code && norm(s.code) === code) ||
+          (name && norm(s.name) === name && (!code || !s.code))));
+        if (!subject) {
+          if (unresolvedMode === 'skip') continue;
+          subject = { id: uid(), profileId, name: row.subjectName || row.subjectCode || 'Untitled',
+            code: row.subjectCode || undefined, type: /\blab\b/i.test(name ?? '') ? 'practical' : 'lecture',
+            color: SUBJECT_COLORS[subjects.length % SUBJECT_COLORS.length],
+            defaultDurationMinutes: row.endMin! - row.startMin!, archived: false, createdAt: new Date().toISOString() };
+          subjects.push(subject);
+          additions.push(subject);
+        }
+        const subjectId = subject.id;
+        if (slots.some(s => s.subjectId === subjectId && s.dayOfWeek === row.dayOfWeek &&
+            s.startMin === row.startMin && s.endMin === row.endMin && !s.effectiveTo && s.effectiveFrom <= effectiveFrom)) continue;
+        const slot = { id: uid(), profileId, subjectId, dayOfWeek: row.dayOfWeek!,
+          startMin: row.startMin!, endMin: row.endMin!, effectiveFrom, label: row.room || undefined };
+        slots.push(slot);
+        entries.push(slot);
+      }
+      await db.subjects.bulkAdd(additions);
+      await db.timetable.bulkAdd(entries);
+      return entries.length;
+    });
+    await reload();
+    return count;
   };
 
   return { run };

@@ -105,8 +105,22 @@ function attachRecords(day: DaySchedule, records: AttendanceRecord[]): void {
   for (const s of day.sessions) {
     const rec = records.find((r) =>
       r.date === s.date && r.subjectId === s.subjectId && r.startMin === s.startMin);
-    if (rec) s.record = rec;
+    if (rec) {
+      s.record = rec;
+      if (rec.cancelled) s.cancelled = true;
+    }
   }
+}
+
+/** Derive cancellations without destroying marks when closures are reversed. */
+export function applyClosures(records: AttendanceRecord[], cfg: CalendarConfig): AttendanceRecord[] {
+  return records.map(r => {
+    const closed = cfg.events.some(e => e.date === r.date && NON_WORKING_KINDS.has(e.kind)) &&
+      !resolveDayInfo(r.date, cfg).isWorkingDay;
+    const cancelled = cfg.cancellations.some(c => c.date === r.date &&
+      (!c.subjectId || c.subjectId === r.subjectId) && c.startMin <= r.startMin && c.endMin >= r.endMin);
+    return closed || cancelled ? { ...r, cancelled: true } : r;
+  });
 }
 
 export function expandOneDay(
@@ -179,7 +193,7 @@ export function upcomingSessions(
   const out: ScheduledSession[] = [];
   for (const day of expandDaySchedules(config, records, fromDate, to)) {
     for (const s of day.sessions) {
-      if (!s.record || s.record.status === 'unmarked') out.push(s);
+      if (!s.cancelled && (!s.record || s.record.status === 'unmarked')) out.push(s);
     }
   }
   return out;

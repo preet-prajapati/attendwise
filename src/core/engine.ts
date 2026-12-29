@@ -142,10 +142,10 @@ export function subjectBreakdown(
  * 'avg_subjects' averages subject percentages and is only used when explicitly
  * selected (spec §7.3).
  */
-export function overallAttendance(records: AttendanceRecord[], policy: Policy): UnitTotals {
+export function overallAttendance(records: AttendanceRecord[], policy: Policy, subjects?: Subject[]): UnitTotals {
   const total = computeTotals(records, policy);
   if (policy.overallMethod === 'avg_subjects') {
-    const subs = subjectBreakdown(records, policy).filter((s) => s.percent !== null);
+    const subs = subjectBreakdown(records, policy, subjects).filter((s) => s.percent !== null);
     const percent = subs.length
       ? subs.reduce((acc, s) => acc + (s.percent as number), 0) / subs.length
       : null;
@@ -218,11 +218,7 @@ export function recoveryPlan(
   let attendedAcc = totals.attendedUnits;
   for (const s of live) {
     const w = sessionWeight(s.durationMinutes, policy);
-    // If we are ALREADY at/above target after the sessions pushed so far, stop.
-    if ((attendedAcc + sessionsNeeded.reduce((a, x) => a + sessionWeight(x.durationMinutes, policy), 0)) /
-        (acc + sessionsNeeded.reduce((a, x) => a + sessionWeight(x.durationMinutes, policy), 0)) + EPS >= target / 100) {
-      break;
-    }
+    if (acc > EPS && attendedAcc / acc + EPS >= target / 100) break;
     sessionsNeeded.push(s);
     acc += w;
     attendedAcc += w;
@@ -329,7 +325,7 @@ export function safeAbsences(
   const t = minPercent / 100;
   if (conductedUnits <= EPS || t <= EPS) return Infinity;
   if (attendedUnits / conductedUnits + EPS < t) return 0;
-  if (t >= 1 - EPS) return Infinity; // 100% target: any miss is unsafe
+  if (t >= 1 - EPS) return 0;
   const x = attendedUnits / t - conductedUnits;
   return Math.max(0, Math.floor(x + EPS));
 }

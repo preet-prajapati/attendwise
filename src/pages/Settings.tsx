@@ -5,7 +5,7 @@
 import { useRef, useState } from 'react';
 import { useApp } from '../state';
 import { db } from '../core/db';
-import type { BackupFile } from '../core/export';
+import { restoreBackup } from '../core/restore';
 import { exportJSON, exportCSV, importBackup } from '../core/export';
 import type { OverallMethod, Policy, UnitMode, Weekday } from '../core/types';
 import { uid } from '../core/types';
@@ -88,22 +88,7 @@ export function Settings() {
   const doImport = async (file: File) => {
     setMsg(null); setErr(null);
     const text = await file.text();
-    const result = await importBackup(text, async (backup: BackupFile) => {
-      // Restore under a NEW profile id so the current data is untouched.
-      const newId = uid();
-      await db.profiles.add({ ...backup.profile, id: newId, createdAt: new Date().toISOString() });
-      await db.policies.add({ ...backup.policy, profileId: newId });
-      await db.configs.add({ ...backup.config, profileId: newId });
-      await db.subjects.bulkAdd(backup.subjects.map((s) => ({ ...s, profileId: newId, id: uid() })));
-      const subjMap = new Map(backup.subjects.map((s, i) => [s.id, uid()]));
-      await db.timetable.bulkAdd(backup.timetable.map((t) => ({ ...t, profileId: newId, id: uid(), subjectId: subjMap.get(t.subjectId) ?? t.subjectId })));
-      await db.events.bulkAdd(backup.events.map((e) => ({ ...e, profileId: newId, id: uid() })));
-      await db.cancellations.bulkAdd(backup.cancellations.map((c) => ({ ...c, profileId: newId, id: uid() })));
-      await db.records.bulkAdd(backup.records.map((r) => ({
-        ...r, profileId: newId, id: uid(),
-        subjectId: subjMap.get(r.subjectId) ?? r.subjectId,
-      })));
-    });
+    const result = await importBackup(text, restoreBackup);
     if (result.ok) {
       setMsg(`Backup restored as a new profile — ${result.summary}. Switch to it via the profile list below.`);
       await reload();

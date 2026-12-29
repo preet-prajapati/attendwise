@@ -123,7 +123,7 @@ export default function App() {
       case 'analytics': return <Analytics />;
       case 'whatif': return <WhatIf />;
       case 'assistant': return <Assistant />;
-      case 'settings': return <Settings />;
+      case 'settings': return <Settings key={data.profile.id} />;
       default: return <Home />;
     }
   })();

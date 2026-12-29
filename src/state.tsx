@@ -240,7 +240,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 export function useDerived() {
   const { data } = useApp();
   if (!data) return null;
-  const totals = overallAttendance(data.records, data.policy);
+  const totals = overallAttendance(data.records, data.policy, data.subjects);
   const status: StatusLevel = statusFor(totals.percent, data.policy);
   const subjectTotals = subjectBreakdown(data.records, data.policy, data.subjects);
   return { totals, status, subjectTotals, data };

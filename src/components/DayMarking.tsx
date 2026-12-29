@@ -5,6 +5,7 @@
  * - Explicit Save; unmarked sessions stay pending, never auto-counted (Test G)
  */
 import { useMemo, useState } from 'react';
+import { policyForSubject } from '../core/engine';
 import { useApp } from '../state';
 import { toCalendarConfig } from '../core/db';
 import { expandDaySchedules } from '../core/calendar';
@@ -38,7 +39,7 @@ export function DayMarking({ date, onSaved }: { date: string; onSaved?: () => vo
   const setMark = (s: ScheduledSession, status: 'present' | 'absent' | 'partial') => {
     const mins = status === 'present' ? s.durationMinutes
       : status === 'partial'
-        ? clamp(Number(partialVals[s.id] ?? Math.round(s.durationMinutes / 2)), 0, s.durationMinutes)
+        ? clamp(Number(partialVals[s.id] ?? draftFor(s)?.attendedMinutes ?? (s.record?.status === 'partial' ? s.record.attendedMinutes : undefined) ?? Math.round(s.durationMinutes / 2)), 0, s.durationMinutes)
         : 0;
     setDraft(date, s.id, { status, attendedMinutes: mins });
   };
@@ -49,7 +50,7 @@ export function DayMarking({ date, onSaved }: { date: string; onSaved?: () => vo
   const hasDraft = Object.keys(draft[date] ?? {}).length > 0;
 
   const save = async () => {
-    const toSave = sessions.filter((s) => draftFor(s));
+    const toSave = markable.filter((s) => draftFor(s));
     if (toSave.length === 0) { setMsg('Nothing to save — mark at least one session first.'); return; }
     const unmarked = markable.filter((s) => statusOf(s) === 'unmarked');
     if (unmarked.length > 0 &&
@@ -73,6 +74,7 @@ export function DayMarking({ date, onSaved }: { date: string; onSaved?: () => vo
           cancelled: false,
         }, s.record?.id);
       }
+      setPartialVals({});
       clearDraft(date);
       setMsg(`Saved ${toSave.length} session(s). Edits are recorded in the audit trail.`);
       onSaved?.();
@@ -135,7 +137,7 @@ export function DayMarking({ date, onSaved }: { date: string; onSaved?: () => vo
                     aria-pressed={st === 'absent'}
                     onClick={() => setMark(s, 'absent')}
                   >✗ Absent</button>
-                  {policy.allowPartial && (
+                  {policyForSubject(data.subjects.find(sub => sub.id === s.subjectId), policy).allowPartial && (
                     <button
                       className={'mark-btn partial' + (st === 'partial' ? ' active' : '')}
                       aria-pressed={st === 'partial'}
@@ -149,7 +151,7 @@ export function DayMarking({ date, onSaved }: { date: string; onSaved?: () => vo
                   <input
                     className="partial-slider"
                     type="range" min={0} max={s.durationMinutes} step={5}
-                    value={clamp(Number(partialVals[s.id] ?? draftFor(s)?.attendedMinutes ?? Math.round(s.durationMinutes / 2)), 0, s.durationMinutes)}
+                    value={clamp(Number(partialVals[s.id] ?? draftFor(s)?.attendedMinutes ?? s.record?.attendedMinutes ?? Math.round(s.durationMinutes / 2)), 0, s.durationMinutes)}
                     onChange={(e) => {
                       const v = clamp(Number(e.target.value), 0, s.durationMinutes);
                       setPartialVals((prev) => ({ ...prev, [s.id]: String(v) }));
@@ -160,7 +162,7 @@ export function DayMarking({ date, onSaved }: { date: string; onSaved?: () => vo
                   <input
                     className="partial-input"
                     type="number" min={0} max={s.durationMinutes}
-                    value={partialVals[s.id] ?? String(draftFor(s)?.attendedMinutes ?? Math.round(s.durationMinutes / 2))}
+                    value={partialVals[s.id] ?? String(draftFor(s)?.attendedMinutes ?? s.record?.attendedMinutes ?? Math.round(s.durationMinutes / 2))}
                     onChange={(e) => {
                       const v = e.target.value;
                       setPartialVals((prev) => ({ ...prev, [s.id]: v }));
@@ -190,7 +192,7 @@ export function DayMarking({ date, onSaved }: { date: string; onSaved?: () => vo
             {busy ? 'Saving…' : hasDraft ? 'Submit / Save attendance' : 'Save attendance'}
           </button>
           {hasDraft && (
-            <button className="btn" onClick={() => clearDraft(date)}>Discard draft</button>
+            <button className="btn" onClick={() => { setPartialVals({}); clearDraft(date); }}>Discard draft</button>
           )}
         </div>
       )}
