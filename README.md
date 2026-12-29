@@ -1,4 +1,4 @@
-# AttendWise 2.0 beta
+# AttendWise 2.1 beta
 
 [Open the web app](https://preet-prajapati.github.io/attendwise/) · [Android builds](https://github.com/preet-prajapati/attendwise/actions/workflows/android.yml) · [Release guide](docs/MAINTAINING.md) · [Privacy](https://preet-prajapati.github.io/attendwise/privacy.html)
 
@@ -11,6 +11,20 @@ An offline-first student attendance planner for Android and the web. No account 
 </p>
 
 These phone previews use a fictional timetable.
+
+## Daily planning
+
+Open the briefing beside your greeting to catch up on unmarked classes from the last seven days. Review targets and recovery dates for active subjects. Use **Insights → Plan leave → Find the best dates** to compare breaks of 1–31 days. This uses recorded exams, class durations and subject thresholds. Check scheduled closures and missing timetable entries before making plans.
+
+Try these on-device commands in **Ask**.
+
+- “Mark all completed classes present except DBMS.”
+- “Mark Math absent.”
+- “Best dates for a 4-day trip next month?”
+- “Aaj ka schedule”
+- “3 din ki chhutti kab lu?”
+
+Marking requires confirmation. Check the proposed classes before accepting. Exceptions remain unmarked. Use Undo before closing the review. The assistant only proposes finished classes for today and skips existing marks and drafts.
 
 ## Try the 3D calendar
 

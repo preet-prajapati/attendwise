@@ -10,7 +10,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useApp, useDerived } from '../state';
 import { forecastSlots } from '../core/planner';
 import { policyForSubject, computeTotals } from '../core/engine';
-import { todayISO, upcomingSessions } from '../core/calendar';
+import { todayISO } from '../core/calendar';
 import {
   simulateSubject, recoveryPlan, sessionWeight, forecastCurve,
   subjectBreakdown, type SessionDecision, type UnitTotals,

@@ -1,4 +1,4 @@
-import { ArrowRight, Ban, Check, ChevronRight, CircleCheck, Clock3, Flame, X } from 'lucide-react';
+import { ArrowRight, Ban, Check, ChevronRight, CircleCheck, Clock3, X } from 'lucide-react';
 import { Briefing } from '../components/Coach';
 import { ForecastCard } from '../components/ForecastCard';
 import { useEffect, useState } from 'react';

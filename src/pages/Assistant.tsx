@@ -4,10 +4,12 @@
  * built-in rule engine, and AI text that invents numbers is refused.
  */
 import { useEffect, useRef, useState } from 'react';
+import { MarkPreview } from '../components/MarkPreview';
+import { proposeMarks, type MarkProposal } from '../core/commands';
 import { trips, dailyBrief, tripLength } from '../core/coach';
 import { usePro } from '../components/Pro';
 import { planLeave,forecastSlots,horizon } from '../core/planner';
-import { todayISO,addDaysISO } from '../core/calendar';
+import { todayISO,addDaysISO,toISO } from '../core/calendar';
 import { useApp } from '../state';
 import { askAssistant, localAnswer, buildFactsPacket } from '../ai/assistant';
 import type { AssistantReply } from '../ai/assistant';
@@ -21,6 +23,7 @@ interface Msg {
 
 const SUGGESTIONS = [
   'Give me my daily briefing.',
+  'Mark all completed classes present.',
   'Best dates for a 4-day trip?',
   'Can I miss tomorrow\u2019s classes?',
   'How many classes must I attend to reach 80%?',
@@ -40,7 +43,8 @@ export function hashQuery(key: string): string | null {
 }
 
 export function Assistant() {
-  const { data } = useApp();
+  const { data,draft } = useApp();
+  const [review,setReview]=useState<{proposal:MarkProposal;question:string}|null>(null);
   const pro=usePro();
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState('');
@@ -66,7 +70,7 @@ export function Assistant() {
 
   async function send(question: string) {
     const q = question.trim();
-    if (!q || busy || !data) return;
+    if (!q || busy || review || !data) return;
     setInput('');
     const controller = new AbortController();
     abortRef.current = controller;
@@ -74,17 +78,30 @@ export function Assistant() {
     setMsgs((m) => [...m, { role: 'user', text: q }, { role: 'assistant', text: '', streaming: true }]);
     try {
       const local=(text:string)=>setMsgs(m=>[...m.slice(0,-1),{role:'assistant',text,local:true}]);
+      const proposal=proposeMarks(q,data,draft[todayISO()]||{});
+      if(proposal){
+        if(typeof proposal==='string') local(proposal);
+        else {
+          local('Review the selected classes below. Nothing has been saved yet.');
+          setReview({proposal,question:q});
+        }
+        return;
+      }
       const length=tripLength(q);
       if(length!==null){
         if(!pro){local('Trip comparisons are available with Pro.');return;}
         if(length<1 || length>31){local('Choose a trip of 1 to 31 days.');return;}
         const slots=forecastSlots(data);
         if(!slots.length){local('Add upcoming classes before comparing trips.');return;}
-        if(/next month|agle mahine/i.test(q)){local('Choose the earliest departure under Insights → Plan leave → Find the best dates.');return;}
-        const results=trips(data,slots,addDaysISO(todayISO(),1),horizon(data),length);
-        local(results.length?'Comparing departures over the next 31 days, excluding recorded exams. Assumes you attend other classes.\n'+
+        const month=/next month|agle mahine/i.test(q);
+        const now=new Date();
+        const first=month?toISO(new Date(now.getFullYear(),now.getMonth()+1,1)):addDaysISO(todayISO(),1);
+        const last=month?toISO(new Date(now.getFullYear(),now.getMonth()+2,0)):horizon(data);
+        const end=last<horizon(data)?last:horizon(data);
+        const results=trips(data,slots,first,end,length);
+        local(results.length?'Comparing departures '+(month?'next month':'over the next 31 days')+', excluding recorded exams. Assumes you attend other classes.\n'+
           results.map(r=>r.start+' – '+r.finish+' · '+r.missed+' missed ('+r.minutes+' min), '+r.below+' affected subjects below target, '+r.unreachable+' unable to recover in the forecast.').join('\n'):
-          'No matching dates within the forecast.');
+          'No matching dates within the forecast. Check your semester end date.');
         return;
       }
       if(/daily brief|aaj ka schedule|aaj ki class/i.test(q)){
@@ -188,6 +205,10 @@ export function Assistant() {
         <div ref={bottomRef} />
       </div>
 
+      {review?<MarkPreview {...review} finish={text=>{
+        setReview(null);
+        setMsgs(m=>[...m.slice(0,-1),{role:'assistant',text,local:true}]);
+      }}/>:<>
       <div className="chip-row" style={{ flexWrap: 'wrap', margin: '8px 0' }}>
         {SUGGESTIONS.map((s) => (
           <button key={s} className="chip small" disabled={busy} onClick={() => void send(s)}>
@@ -210,7 +231,7 @@ export function Assistant() {
         <button className="btn primary" type="submit" disabled={busy || !input.trim()}>
           Ask
         </button>
-      </form>
+      </form></>}
     </div>
   );
 }

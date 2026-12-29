@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versioning follo
 
 ## [Unreleased]
 
+## [2.1.0-beta.1] — 2026-12-29
+
+- Added a daily briefing and date comparisons that account for recovery, exam dates and lost class time.
+- Added local attendance commands with explicit review and undo. Added English and limited Hinglish planning shortcuts.
+- Included newly scheduled subjects in the simulator and retained the selected subject from Home.
+- Show the difference from official attendance and prevent older or ambiguous statement imports.
+
 ## [2.0.0-beta.2] — 2026-12-29
 
 - Rebuilt onboarding, Home, navigation, timetable tools, Insights and Profile for phones and larger screens.

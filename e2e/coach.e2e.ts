@@ -25,8 +25,16 @@ test('new semester, on-device coach, trip comparison and stale statements',async
   await page.locator('.trip-option').first().click();
   await expect(page.getByText('No upcoming classes affected.')).toBeVisible();
   await page.getByRole('link',{name:'Ask',exact:true}).click();
+  await press('Mark all completed classes present.');
+  await expect(page.getByRole('region',{name:'Attendance review'})).toContainText('Math');
+  await press('Cancel');
+  await press('Mark all completed classes present.');
+  await press('Confirm 1 present');
+  await expect(page.getByRole('heading',{name:'1 marked present'})).toBeVisible();
+  await press('Undo');
+  await expect(page.getByText(/Undone\. The previous/)).toBeVisible();
   await press('Best dates for a 4-day trip?');
-  await expect(page.locator('.chat-bubble.assistant')).toContainText('Comparing departures');
+  await expect(page.locator('.chat-bubble.assistant').last()).toContainText('Comparing departures');
   await tab('Schedule');
   await press('Import college attendance');
   await dialog.locator('textarea').fill('Math 18/25');
