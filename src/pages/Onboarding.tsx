@@ -291,7 +291,7 @@ export function Onboarding() {
         AttendWise works fully offline. No account, no cloud, no tracking — your data lives in this
         browser only. Export a backup anytime from Settings.
       </p>
-      </>
+      </>}
     </div>
   );
 }
