@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useApp } from '../state';
+import { cloud,publish,readChannel,signedIn } from '../core/cloud';
 import { uid,fmtMin } from '../core/types';
 import { weekdayName } from '../core/calendar';
 import { makeSchedule,encodeSchedule,decodeSchedule,joinSchedule,type Schedule } from '../core/sharing';
@@ -22,7 +23,7 @@ export function ClassShare() {
     setOpen(false); setMsg(''); setPreview(null); setLink(''); setQr(''); setCode('');
     if(incoming) location.hash='#/timetable';
   };
-  const create = async () => {
+  const create = async (online=false) => {
     setMsg(''); setBusy(true);
     try {
       const key = 'attendwise.group.'+pid;
@@ -31,7 +32,9 @@ export function ClassShare() {
       const snapshot = makeSchedule(data,group);
       const encoded = encodeSchedule(snapshot);
       decodeSchedule(encoded);
-      const url = 'https://preet-prajapati.github.io/attendwise/#/join/'+encoded;
+      const payload = online ? await publish(encoded) : encoded;
+      const url = 'https://preet-prajapati.github.io/attendwise/#/join/'+payload;
+      setQr('');
       setLink(url);
       if(url.length<2100) setQr(await (await import('qrcode')).toDataURL(url,{width:480,margin:4}));
       else setMsg('Use the link for this large schedule.');
@@ -53,19 +56,26 @@ export function ClassShare() {
     {open && <Modal title="Class timetable" onClose={close}>
       <p>Share subject names, codes, dates, times, room labels, calendar closures and cancellations. Check labels for private information first. Anyone with the link can read it.</p>
       <button disabled={busy} className="btn" onClick={()=>void create()}>Create link and QR</button>
+      {cloud && signedIn() && <button className="btn" disabled={busy} onClick={()=>void create(true)}>Publish or update my class code</button>}
       {link && <>
         {qr && <img style={{width:'100%',maxWidth:310,display:'block'}} alt="Scan to open class schedule" src={qr}/>}
         <textarea readOnly aria-label="Class link" value={link} onFocus={e=>e.target.select()}/>
         <button className="btn" onClick={()=>void navigator.clipboard?.writeText(link).then(()=>setMsg('Copied.')).catch(()=>setMsg('Select the link and copy it.'))}>Copy link</button>
         {typeof navigator.share === 'function' && <button className="btn" onClick={()=>void navigator.share({title:'AttendWise schedule',url:link}).catch(()=>{})}>Share</button>}
-        <p className="hint">Send a new link after changes. Classmates preview and apply each update.</p>
+        <p className="hint">For offline snapshots, send a fresh link after changes. For published codes, reopen the same link to review updates.</p>
       </>}
       <label className="field mt"><span>Join using a link or AW2 code</span>
         <textarea value={code} onChange={e=>{setCode(e.target.value);setPreview(null);}}/>
       </label>
-      <button className="btn" disabled={!code || busy} onClick={()=>{
-        try { setPreview(decodeSchedule(code)); setMsg(''); }
+      <button className="btn" disabled={!code || busy} onClick={async()=>{
+        setBusy(true);
+        try {
+          const invite=code.trim().split('#/join/').pop()!;
+          const snapshot = cloud && /^[0-9a-f-]{36}$/i.test(invite) ? await readChannel(invite) : code;
+          setPreview(decodeSchedule(snapshot)); setMsg('');
+        }
         catch { setPreview(null);setMsg('Invalid schedule. Ask for a fresh link.'); }
+        finally { setBusy(false); }
       }}>Preview schedule</button>
       {preview && <>
         <p>{preview.slots.length} slots · {preview.events.length} events · {preview.cancelled.length} cancellations</p>

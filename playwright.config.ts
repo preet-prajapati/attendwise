@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir:'./e2e',
+  testMatch:'**/*.e2e.ts',
   retries:1,
   use:{
     channel:process.env.CI ? 'chrome' : undefined,

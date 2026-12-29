@@ -4,6 +4,7 @@
  */
 import { android, nativePermission, nativeTest } from '../core/native';
 import { useRef, useState } from 'react';
+import { Cloud } from '../components/Cloud';
 import { Pro, usePro } from '../components/Pro';
 import { useApp } from '../state';
 import { db } from '../core/db';
@@ -104,6 +105,7 @@ export function Settings() {
     <>
       <h1 style={{ fontSize: '1.2rem' }}>Profile</h1>
       <Pro />
+      <Cloud />
 
       <div className="card">
         <h2>Student profile</h2>

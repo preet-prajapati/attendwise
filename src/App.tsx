@@ -3,6 +3,7 @@
  */
 import { useEffect, useState } from 'react';
 import { android, listenNative, syncNative } from './core/native';
+import { scheduleBackup } from './core/cloud';
 import { BillingSync, usePro } from './components/Pro';
 import { useApp } from './state';
 import { maybeNotifyToday, maybeWeeklySummary } from './core/notifications';
@@ -69,6 +70,7 @@ function ProfilePicker() {
 export default function App() {
   const { ready, data, theme, reload } = useApp();
   const pro = usePro();
+  useEffect(()=>scheduleBackup(pro ? data : null),[data,pro]);
   useEffect(()=>{
     const apply = () => { document.documentElement.dataset.accent = pro ? localStorage.getItem('attendwise.accent') || '' : ''; };
     apply();
