@@ -2,6 +2,7 @@
  * Settings (spec §8.5): profile, college info, attendance rules, working
  * days, notifications, theme, backup/restore, export, account management.
  */
+import { android, nativePermission, nativeTest } from '../core/native';
 import { useRef, useState } from 'react';
 import { useApp } from '../state';
 import { db } from '../core/db';
@@ -203,10 +204,12 @@ export function Settings() {
           <input type="checkbox" checked={cfg.notificationsEnabled}
             onChange={(e) => {
               const on = e.target.checked;
-              if (on) void requestNotificationPermission(); // ask once, up front
-              void updateConfig({ notificationsEnabled: on });
+              if(!on) { void updateConfig({notificationsEnabled:false}); return; }
+              void (android ? nativePermission(true) : requestNotificationPermission().then(p=>p==='granted'))
+                .then(ok=>ok ? updateConfig({notificationsEnabled:true}) : setErr('Allow notifications in device settings first.'))
+                .catch(()=>setErr('Notification access unavailable.'));
             }} />
-          Daily reminder notification for unmarked sessions
+          {android ? 'Class actions and evening reviews' : 'Daily reminder while the app is active'}
         </label>
         {cfg.notificationsEnabled && (
           <label className="field mt">
@@ -225,7 +228,8 @@ export function Settings() {
             </select>
           </label>
         )}
-        {cfg.notificationsEnabled && (
+        {android && cfg.notificationsEnabled && <p>Schedules the next 14 days locally. Open the app regularly to refresh. Class names appear in notifications. <button className="btn small" onClick={()=>void nativeTest().catch(()=>setErr('Test failed. Check permissions.'))}>Test</button></p>}
+        {!android && cfg.notificationsEnabled && (
           <p className="hint mt">
             {permissionState() === 'granted'
               ? `✅ Enabled — you'll get one nudge per day while sessions are unmarked today${unmarkedToday(data) > 0 ? ` (${unmarkedToday(data)} pending now)` : ''}.`
@@ -234,15 +238,12 @@ export function Settings() {
                 : 'Permission not granted yet — toggle the switch again or allow notifications when prompted.'}
           </p>
         )}
-        {notificationsSupported() && permissionState() === 'granted' && (
+        {!android && notificationsSupported() && permissionState() === 'granted' && (
           <button className="btn small mt" onClick={() => {
             if (!sendTestNotification()) setMsg('Could not show the notification.');
           }}>Send test notification</button>
         )}
-        <p className="hint mt">
-          The weekly summary fires once on the chosen day while the app is open at least that
-          day — one notification per week, same privacy rules as the daily nudge.
-        </p>
+        {!android && <p className="hint mt">Browser reminders require an active app.</p>}
       </div>
 
       <div className="card">

@@ -2,6 +2,7 @@
  * AttendWise app shell: hash-based routing + mobile-first bottom navigation.
  */
 import { useEffect, useState } from 'react';
+import { android, listenNative, syncNative } from './core/native';
 import { useApp } from './state';
 import { maybeNotifyToday, maybeWeeklySummary } from './core/notifications';
 import { Tour, isTourDone } from './components/Tour';
@@ -64,7 +65,21 @@ function ProfilePicker() {
 }
 
 export default function App() {
-  const { ready, data, theme } = useApp();
+  const { ready, data, theme, reload } = useApp();
+  const [nativeProblem,setNativeProblem] = useState(false);
+  useEffect(() => listenNative(reload),[reload]);
+  useEffect(() => {
+    if(!android || !ready) return;
+    const fail = () => setNativeProblem(true);
+    const refresh = () => { if(!document.hidden) syncNative(data); };
+    window.addEventListener('attendwise:reminder-error',fail);
+    document.addEventListener('visibilitychange',refresh);
+    syncNative(data);
+    return () => {
+      window.removeEventListener('attendwise:reminder-error',fail);
+      document.removeEventListener('visibilitychange',refresh);
+    };
+  },[ready,data]);
   const [route, setRoute] = useState<Route>(() => parseRoute(window.location.hash));
 
   useEffect(() => {
@@ -90,6 +105,7 @@ export default function App() {
 
   useEffect(() => {
     if (!data) return;
+    if(android) return;
     maybeNotifyToday(data);
     maybeWeeklySummary(data);
     const onVisible = () => { if (document.visibilityState === 'visible') maybeNotifyToday(data); };
@@ -141,6 +157,7 @@ export default function App() {
         <a className="btn small" href="#/subjects">Subjects</a>
       </header>
 
+      {nativeProblem && <p role="alert">Could not schedule reminders. Check notification access in Profile.</p>}
       <main key={data.profile.id} style={{ flex: 1 }}>{page}</main>
 
       {tourOpen && <Tour onClose={() => setTourOpen(false)} />}
