@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versioning follo
 
 ## [Unreleased]
 
+## [2.0.0-beta.1] — 2026-12-29
+
+- Fixed recovery calculations, backup remapping, repeated subjects and reversible closures.
+- Added quick setup, daily actions, starting balances, calendar changes, leave planning and class QR links.
+- Added Android reminders, widget, bundle signing workflow, optional cloud snapshots and Play subscription integration.
+- Added mobile browser regression tests and synthetic store previews.
+
 ## [0.5.1] — 2026-12-26
 
 ### Fixed

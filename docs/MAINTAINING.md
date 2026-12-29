@@ -1,42 +1,62 @@
-# Maintaining AttendWise (Phase 8 — maintenance procedures)
+# AttendWise 2.0 beta release guide
 
-## Deployment
+The default build works offline after installation. No payment or backend configuration is required. Connected services are opt-in. Planning features remain open in builds without billing.
 
-- **Production** is GitHub Pages: every push to `main` runs CI (type-check → tests → build) and deploys `dist/` automatically.
-- **Live URL:** https://preet-prajapati.github.io/attendwise/
-- **Rollback:** revert the offending commit and push (`git revert <sha>`), or re-run an older successful workflow from the Actions tab (⋯ → Re-run jobs). Pages serves the latest successful deploy.
-- **Verify after deploy:** open the URL, check the console for errors, confirm the service worker updated (DevTools → Application → Service Workers).
+## Verify a checkout
 
-## Releases
+Use Node 22, npm, JDK 21 and Android SDK 36.
 
-1. Bump `version` in `package.json` (or `npm version x.y.z --no-git-tag-version`, which also syncs the lockfile).
-2. Add a `## [x.y.z] — date` section to `CHANGELOG.md` under `## [Unreleased]`, keeping entries newest-first.
-3. Commit, then tag and push both: `git tag vX.Y.Z && git push origin main && git push origin vX.Y.Z`.
-4. CI does the rest automatically:
-   - `ci.yml` (on `main`) — type-check → tests → build → deploys `dist/` to GitHub Pages.
-   - `android.yml` (on `v*` tags) — builds the Capacitor debug APK and **creates the GitHub Release itself**, attaching `AttendWise-<version>-debug.apk` with its SHA256 in the notes. No manual release creation needed.
-5. Verify: Actions tab green, the release page lists the APK, and the live PWA bundle hash matches `dist/assets/`.
+```sh
+npm ci
+npx tsc --noEmit
+npm test
+npm run build
+npx playwright install chromium
+npx playwright test
+npx cap sync android
+cd android
+./gradlew testDebugUnitTest assembleDebug bundleRelease
+```
 
-## Data safety (user-facing)
+Use gradlew.bat on Windows. CI tests the production web build with Chrome. The store-previews artifact contains screenshots generated with fictional data. Review them against the release app on a phone.
 
-AttendWise stores everything in the browser's IndexedDB — **the app cannot recover a user's data for them**. Encourage users to export JSON backups (Settings → Backup JSON) after big changes, especially before clearing browser data or switching phones. Restoring a backup replaces the current profile data.
+## Try the Android beta
 
-## PWA cache updates
+1. Open the [Android builds](https://github.com/preet-prajapati/attendwise/actions/workflows/android.yml). Choose a successful run for the revision you want.
+2. Sign in to GitHub and download **android-build**. Extract the archive and locate app-debug.apk. The default AAB is unsigned.
+3. Export JSON before changing installations or signing keys. The new debug ID ends in .debug, while older builds used the production ID. Debug certificates can change between runners. Never uninstall your only copy of the data.
+4. Use Profile → Data to import JSON. Switch to the restored profile and verify totals and subjects. Android and browser storage are independent.
 
-The service worker precaches the build. After a deploy, users get the new version on their next visit (or when they close all tabs). If a stale version is ever reported, "Add to Home Screen" reinstall or clearing site data fixes it — the app prompts nothing destructive automatically.
+## Sign the Play bundle
 
-## Dependencies
+- Confirm the permanent package ID com.preetprajapati.attendwise and brand availability. Increase versionCode for every upload. Keep Android versionName and the npm package version aligned.
+- Use Play App Signing with a separately backed up private upload key. Never use the public debug keystore for release. Restrict repository write access and review the signing workflow before enabling secrets.
+- Configure GitHub Actions secrets ANDROID_UPLOAD_STORE_BASE64, ANDROID_STORE_PASSWORD, ANDROID_UPLOAD_ALIAS and ANDROID_KEY_PASSWORD through repository settings. Never commit them or send them in chat.
+- Run Android → Run workflow → main → Sign Play bundle. Check the signature step and verify the AAB certificate against the expected upload key. This does not submit to Google Play.
+- Alternatively set ATTENDWISE_UPLOAD_STORE to the local absolute keystore path and supply ATTENDWISE_STORE_PASSWORD, ATTENDWISE_UPLOAD_ALIAS and ATTENDWISE_KEY_PASSWORD in a private environment before running bundleRelease.
+- [Android signing documentation](https://developer.android.com/studio/publish/app-signing)
 
-- `npm outdated` monthly; update patch/minor versions freely, majors only with tests passing.
-- The dependency surface is intentionally tiny (React, Dexie, Vite, PWA plugin, tesseract.js, Capacitor) — keep it that way.
-- CI (`.github/workflows/ci.yml`) fails the build on type errors or test failures; never merge with a red CI.
+## Optional encrypted backups and class channels
 
-## Browser support
+1. Use a dedicated Supabase project with public registration disabled. Apply supabase/migrations/202612290001_private_sync.sql once. Configure email OTP and invite beta accounts.
+2. Set Actions variables SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to the public project URL and publishable key. Local builds use VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY. Keep admin credentials out of frontend builds.
+3. Test isolation with two accounts. Verify each can read only its own encrypted backup. A public invitation should return only its class schedule. Verify update and unpublish. Configure rate limits and private support for account deletion before opening registration.
+4. Each account holds one snapshot and one published class. Automatic backup runs during the enabled session. A revision conflict stops upload. Restore on another device creates a new profile. There is no simultaneous record-level merge. A lost passphrase cannot be recovered.
+5. Offline QR links contain readable schedules. Anyone with the link can read labels. Classmates must open a new snapshot or reopen a published code and confirm each update.
 
-Tested targets: modern Chrome/Edge (Android + desktop), Safari (iOS ≥ 15). The app uses standard APIs only (IndexedDB, Notification, Service Worker). If a feature needs a polyfill, prefer dropping it over adding weight.
+## Optional Play subscriptions
 
-## Incident checklist
+1. Configure the payments profile and create subscription product attendwise_pro and an auto-renewing yearly base plan annual in Play Console. Price comes from Play. No live price or trial is configured by the code.
+2. Enable the Android Publisher API and grant a dedicated service account the minimum required permissions for purchase verification and acknowledgement for this app. Store the account JSON only as the GOOGLE_PLAY_SERVICE_ACCOUNT secret on the server.
+3. Review and deploy supabase/functions/play-verify. It accepts Play tokens without a Supabase login, so configure this function for requests without a Supabase JWT. Limit request rates, never log purchase tokens and test rejection of invalid tokens.
+4. Set the Actions variable PLAY_VERIFY_URL to the HTTPS Supabase project endpoint ending in /functions/v1/play-verify for a test Android build. The app caches entitlement up to 24 hours. Without this variable the beta stays unlocked.
+5. Use Play license testers with a signed internal build. Verify purchase, pending payment, renewal, cancellation, expired access, grace, refunds, offline use and restore on another device. Enforce paid cloud features server-side before selling hosted services. Test server lifecycle notifications before production.
+6. [Play billing guide](https://developer.android.com/google/play/billing/integrate)
 
-1. Is CI red? → fix forward; Pages still serves the last good deploy.
-2. Calculation wrong? → reproduce in `tests/engine.test.ts` first (the engine is pure — add a failing test, then fix).
-3. Storage/schema bug? → bump the Dexie version and write a migration in `src/core/db.ts`; document it in `docs/DATABASE.md`.
+## Launch review
+
+- Test clean install and upgrade on low-memory and recent Android devices. Inspect system bars, large text, dark mode, denied permissions and Android back navigation.
+- Check notification actions while locked, after reboot, after schedule changes and offline. The app schedules the next 14 days when opened. Battery controls may delay reminders. Verify the home widget, file sharing and backup restore.
+- Test real redacted PDFs, spreadsheets, screenshots and camera images. Verify the counting method with college policy. Use official integrations only if a college supplies authorized access.
+- Review [store copy](PLAY_STORE.md), [privacy disclosures](https://preet-prajapati.github.io/attendwise/privacy.html), contact details, Data Safety, content rating, target audience, advertising and app access for the actual release build.
+- Run the closed beta, record tester feedback and fixes, then apply for production access. Use a staged rollout. No workflow automatically publishes a Play listing.
