@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { AppProvider } from './state';
 import App from './App';
-import '@fontsource-variable/manrope/latin.css';
+import '@fontsource-variable/manrope';
 import './styles.css';
 import './studio.css';
 

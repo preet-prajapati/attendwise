@@ -1,6 +1,5 @@
 /**
- * In-app onboarding tour (v0.2 polish). Shown automatically to first-time
- * users; restartable from Profile. Purely local — no analytics of any kind.
+ * Optional tour available under Profile → App.
  */
 import { useEffect, useState } from 'react';
 
@@ -17,7 +16,7 @@ const STEPS: { title: string; body: string }[] = [
   },
   {
     title: 'See where you stand',
-    body: 'The ring on Home shows your overall percentage. Insights adds subject-wise breakdowns, a recovery plan and what-if projections. All thresholds are yours to configure in Profile.',
+    body: 'Drag the calendar on Home or tap it to spin. Choose What if? to preview a subject’s next classes. Use Insights to plan leave and Profile → Rules to set your target.',
   },
   {
     title: 'Plan around your week',

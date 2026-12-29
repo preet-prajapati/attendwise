@@ -28,6 +28,7 @@ jobs:
       - name: Mobile student journey
         run: npx playwright test
       - name: Inspect mobile layouts
+        if: always() && hashFiles('listing/*.png') != ''
         run: |
           node --input-type=module <<'NODE'
           import {chromium} from '@playwright/test';

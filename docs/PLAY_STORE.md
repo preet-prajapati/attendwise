@@ -13,6 +13,7 @@ How many labs do you need to attend to get back to your target? AttendWise uses 
 - Start from a photo, spreadsheet, text PDF or class link.
 - Already halfway through the semester? Review official totals from a screenshot or paste your current counts.
 - Mark completed classes in one tap. Undo mistakes or adjust the minutes you attended.
+- Try attending or missing upcoming classes and see your forecast change on the 3D calendar.
 - Compare leave dates and find the earliest recovery date on your timetable.
 - Share a schedule with classmates while keeping attendance separate.
 - Track classes offline and export a backup when you choose.
@@ -21,7 +22,7 @@ Use your college’s counting method. Check your official records before making 
 
 ## Before publishing
 
-Review the four synthetic mobile previews in the CI store-previews artifact. Check name availability, prepare final store artwork, verify the privacy contact and provide a private support channel. Describe any paid features, renewal terms and cloud availability for the actual build.
+Review the synthetic mobile previews in the CI store-previews artifact. Check name availability, prepare final store artwork, verify the privacy contact and provide a private support channel. Describe any paid features, renewal terms and cloud availability for the actual build.
 
 ## Closed beta
 

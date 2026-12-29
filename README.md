@@ -4,12 +4,18 @@
 
 An offline-first student attendance planner for Android and the web. No account or AI key is needed for core tracking.
 
+## Try the 3D calendar
+
+Drag the calendar to turn it or tap to spin it back to the front. On a keyboard, use the arrow keys and Enter. Pause stops the idle movement across visits. The calendar follows your device’s reduced motion preference and falls back to a CSS version when WebGL 2 is unavailable.
+
+Choose a date on Home to see its classes. With a timetable in place, open **What if?** to test attending or missing the next 1–12 classes in one subject. The preview uses confirmed marks, imported totals, scheduled durations and subject rules. It leaves your attendance untouched.
+
 ## First semester setup
 
 1. Choose your target and how your institution counts classes. Under Schedule, add weekly slots, review a photo or text PDF, import a CSV or first-sheet XLSX, or join a class link.
 2. For mid-semester setup, choose **Import college attendance**. Review counts in the form `DBMS 18/25` and select the last date already included. A snapshot supersedes earlier marks without deleting them. Duration mode estimates past lecture lengths using the subject default.
 3. Open Home to mark completed classes or undo your last quick action. Use Attendance for partial marks, substitutions, extra classes, holidays and approved exclusions.
-4. Set the last teaching day in Profile. Use Insights to compare leave dates and see each subject’s recovery schedule. Pending classes do not count. Estimates depend on your rules and cannot establish official eligibility.
+4. Set the last teaching day under Profile → Rules. Use Insights → Plan leave to compare leave dates and see each subject’s recovery schedule. Pending classes do not count. Estimates depend on your rules and cannot establish official eligibility.
 5. Export JSON before changing devices or builds. Restore creates another profile. Class links contain schedules and room labels. Review those labels before sharing.
 
 ## Development

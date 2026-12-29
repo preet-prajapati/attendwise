@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versioning follo
 
 ## [Unreleased]
 
+## [2.0.0-beta.2] — 2026-12-29
+
+- Rebuilt onboarding, Home, navigation, timetable tools, Insights and Profile for phones and larger screens.
+- Added a draggable 3D calendar with WebGL 2, reduced motion support, a pause control and a CSS fallback.
+- Added quick subject forecasts, a swipeable agenda linked to attendance editing, and schedule filters.
+- Corrected the chart reference line for custom attendance targets and removed percentage units from absence counts.
+- Expanded browser coverage to include the new controls and narrow, desktop and reduced-motion layouts.
+
 ## [2.0.0-beta.1] — 2026-12-29
 
 - Fixed recovery calculations, backup remapping, repeated subjects and reversible closures.

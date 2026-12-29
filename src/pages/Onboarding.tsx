@@ -205,7 +205,7 @@ export function Onboarding() {
           <div className="form-grid">
             <label className="field"><span>Required attendance % (safe)</span>
               <input type="number" min={0} max={100} value={rules.minPercent}
-                onChange={(e) => setRules({ ...rules, minPercent: e.target.value })} /></label>
+                onChange={(e) => setRules({ ...rules, minPercent: e.target.value, warningPercent:e.target.value })} /></label>
             <label className="field"><span>Defaulter below %</span>
               <input type="number" min={0} max={100} value={rules.defaulterPercent}
                 onChange={(e) => setRules({ ...rules, defaulterPercent: e.target.value })} /></label>
@@ -296,7 +296,7 @@ export function Onboarding() {
       {error && <p className="error-text" role="alert">{error}</p>}
 
       <div className="btn-row">
-        {step===0 && <button className="btn" onClick={()=>{setError(null);setRules({...rules,minPercent:'75',warningPercent:'75',defaulterPercent:'65',unitMode:rules.unitMode==='periods'?'hours':rules.unitMode});setManual(false);}}>Quick setup</button>}
+        {step===0 && <button className="btn" onClick={()=>{setError(null);setRules({...rules,minPercent:String(Math.min(100,Math.max(65,Math.round((target||75)/5)*5))),warningPercent:String(Math.min(100,Math.max(65,Math.round((target||75)/5)*5))),defaulterPercent:'65',unitMode:rules.unitMode==='periods'?'hours':rules.unitMode});setManual(false);}}>Quick setup</button>}
         {step > 0 && <button className="btn" onClick={() => { setError(null); setStep((s) => s - 1); }}>Back</button>}
         {step < STEPS.length - 1
           ? <button className="btn primary" onClick={next}>Continue</button>
