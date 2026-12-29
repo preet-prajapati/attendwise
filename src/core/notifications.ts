@@ -33,9 +33,6 @@ export function unmarkedToday(data: ProfileData): number {
   if (!data.config.workingDays.length) return 0;
   const cfg = toCalendarConfig(data);
   const today = todayISO();
-  // JS getDay(): Sun=0..Sat=6 → ISO weekday: Mon=1..Sun=7
-  const isoDow = ((new Date(today + 'T00:00:00').getDay() + 6) % 7 + 1) as Weekday;
-  if (!cfg.workingDays.includes(isoDow)) return 0;
   const day = expandDaySchedules(cfg, data.records, today, today)[0];
   if (!day) return 0;
   return day.sessions.filter((s) => !s.cancelled && (!s.record || s.record.status === 'unmarked')).length;

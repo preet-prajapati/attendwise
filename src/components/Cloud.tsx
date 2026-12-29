@@ -50,6 +50,7 @@ export function Cloud() {
         <label className="field"><span>Backup passphrase (12+ characters)</span><input type="password" autoComplete="off" value={pass} onChange={e=>setPass(e.target.value)}/></label>
         <div className="btn-row">
           {pro && <button className="btn primary" disabled={remote===undefined || pass.length<12 || service.isAuto()} onClick={()=>{
+            if(remote===undefined) return;
             if(remote && !confirm('Replace the current remote snapshot with this profile?')) return;
             void run(async()=>{
               if(remote) await service.openBackup(remote.payload,pass);

@@ -53,7 +53,7 @@ export function eachDate(from: string, to: string): string[] {
 }
 
 const NON_WORKING_KINDS = new Set([
-  'weekly_holiday', 'public_holiday', 'college_holiday', 'exam', 'vacation',
+  'weekly_holiday', 'public_holiday', 'college_holiday', 'exam', 'vacation', 'medical_leave', 'duty_leave',
 ]);
 
 interface DayInfo {
@@ -67,6 +67,8 @@ export function resolveDayInfo(date: string, config: CalendarConfig): DayInfo {
   const dow = isoWeekday(fromISO(date));
   const dayEvents = config.events.filter((e) => e.date === date);
 
+  const leave = dayEvents.find(e=>e.kind==='medical_leave' || e.kind==='duty_leave');
+  if(leave) return {isWorkingDay:false,isSpecialWorkingDay:false,holidayReason:leave.kind.replace('_',' ')};
   for (const e of dayEvents) {
     if (e.kind === 'special_working_day') {
       return { isWorkingDay: true, isSpecialWorkingDay: true, holidayReason: e.note };

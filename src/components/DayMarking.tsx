@@ -8,7 +8,7 @@ import { useMemo, useState } from 'react';
 import { policyForSubject } from '../core/engine';
 import { useApp } from '../state';
 import { toCalendarConfig } from '../core/db';
-import { expandDaySchedules } from '../core/calendar';
+import { expandDaySchedules, todayISO } from '../core/calendar';
 import type { ScheduledSession } from '../core/types';
 import { fmtRange } from './ui';
 
@@ -45,7 +45,7 @@ export function DayMarking({ date, onSaved }: { date: string; onSaved?: () => vo
   };
 
   const sessions = day.sessions;
-  const markable = sessions.filter((s) => !s.cancelled);
+  const markable = sessions.filter((s) => !s.cancelled && date <= todayISO());
   const markedCount = markable.filter((s) => statusOf(s) !== 'unmarked').length;
   const hasDraft = Object.keys(draft[date] ?? {}).length > 0;
 
@@ -123,7 +123,7 @@ export function DayMarking({ date, onSaved }: { date: string; onSaved?: () => vo
                 {s.subjectName}
                 <div className="type">{Math.round(s.durationMinutes / 6) / 10} h session</div>
               </span>
-              {s.cancelled ? (
+              {date > todayISO() && !s.cancelled ? <span className="badge info">Upcoming</span> : s.cancelled ? (
                 <span className="badge neutral">Cancelled{s.cancellationReason ? ` — ${s.cancellationReason}` : ''}</span>
               ) : (
                 <span className="mark-toggle" role="group" aria-label={`Attendance for ${s.subjectName}`}>

@@ -1,4 +1,5 @@
 /** Data export / import / backup. JSON = full backup, CSV = flat report. */
+import { Capacitor } from '@capacitor/core';
 import type {
   AttendanceRecord, CalendarConfig, Policy, Profile, Subject,
   TimetableEntry, CalendarEvent, SessionCancellation,
@@ -37,6 +38,16 @@ export function buildBackup(d: ProfileData): BackupFile {
 }
 
 export function download(filename: string, content: string, mime = 'application/json'): void {
+  if(Capacitor.isNativePlatform()){
+    void (async()=>{
+      const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem');
+      const { Share } = await import('@capacitor/share');
+      const path = filename.replace(/[^a-z0-9_.-]/gi,'_');
+      const {uri} = await Filesystem.writeFile({path,directory:Directory.Cache,data:content,encoding:Encoding.UTF8});
+      await Share.share({title:'Export '+path,files:[uri],dialogTitle:'Save or share this file'});
+    })().catch(()=>window.alert('Export was cancelled or unavailable.'));
+    return;
+  }
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

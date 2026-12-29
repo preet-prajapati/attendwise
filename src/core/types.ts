@@ -81,7 +81,7 @@ export interface TimetableEntry {
 
 export type CalendarEventKind =
   | 'weekly_holiday' | 'special_working_day' | 'public_holiday'
-  | 'college_holiday' | 'exam' | 'vacation' | 'note';
+  | 'college_holiday' | 'exam' | 'vacation' | 'note' | 'medical_leave' | 'duty_leave';
 
 export interface CalendarEvent {
   sharedGroup?: string;

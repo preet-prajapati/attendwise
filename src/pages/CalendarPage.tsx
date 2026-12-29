@@ -5,6 +5,7 @@
  * - Manage holidays/exams/vacations and cancellations
  */
 import { useMemo, useState } from 'react';
+import { CalendarTools, AcademicImport } from '../components/CalendarTools';
 import { useApp } from '../state';
 import { toCalendarConfig } from '../core/db';
 import {
@@ -16,6 +17,8 @@ import { DayMarking } from '../components/DayMarking';
 import { Modal, Empty, fmtRange } from '../components/ui';
 
 const KIND_LABEL: Record<CalendarEventKind, string> = {
+  medical_leave: 'Approved medical leave',
+  duty_leave: 'Approved duty leave',
   public_holiday: 'Public holiday',
   college_holiday: 'College holiday',
   exam: 'Exam',
@@ -30,6 +33,8 @@ export function CalendarPage() {
   const today = todayISO();
   const [month, setMonth] = useState(today.slice(0, 7));
   const [selected, setSelected] = useState<string | null>(today);
+  const [tools,setTools] = useState(false);
+  const [academic,setAcademic] = useState(false);
   const [showEventForm, setShowEventForm] = useState(false);
   const [showCancelDay, setShowCancelDay] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
@@ -57,6 +62,7 @@ export function CalendarPage() {
       <div className="flex-between">
         <h1 style={{ fontSize: '1.2rem' }}>Attendance</h1>
         <div className="btn-row" style={{ marginTop: 0 }}>
+          <button className="btn small" onClick={()=>setAcademic(true)}>Import dates</button>
           <a className="btn small" href="#/history">History</a>
           <button className="btn small" onClick={() => { setMonth(today.slice(0, 7)); setSelected(today); }}>Today</button>
         </div>
@@ -90,11 +96,13 @@ export function CalendarPage() {
               </span>
             </h2>
             <div className="btn-row" style={{ marginTop: 0 }}>
+              <button className="btn small" onClick={()=>setTools(true)}>Extra / change class</button>
               <button className="btn small" onClick={() => setShowEventForm(true)}>+ Event</button>
               <button className="btn small danger" onClick={() => setShowCancelDay(true)}>Cancel day</button>
             </div>
           </div>
 
+          {tools && <CalendarTools date={selected} close={()=>setTools(false)}/>}
           <DayMarking key={selected} date={selected} />
 
           {dayEvents.length > 0 && (
@@ -142,6 +150,7 @@ export function CalendarPage() {
         </div>
       )}
 
+      {academic && <AcademicImport close={()=>setAcademic(false)}/>}
       {showEventForm && selected && (
         <EventForm
           date={selected}
@@ -192,7 +201,7 @@ function EventForm({ date, onSave, onClose }: {
         </select></label>
       <label className="field"><span>Note</span>
         <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="optional" /></label>
-      <p className="hint">Holidays, vacations and exams make the day non-working. A special working
+      <p className="hint">Approved leave excludes the entire day from totals. Use only when your college excludes it. Holidays, vacations and exams make the day non-working. A special working
         day overrides weekends.</p>
       <div className="btn-row">
         <button className="btn primary" disabled={busy} onClick={async () => {

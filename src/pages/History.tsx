@@ -94,7 +94,7 @@ export function History() {
         <h2>Export</h2>
         <div className="btn-row">
           <button className="btn" onClick={() => exportCSV(data.records)}>⬇ CSV export</button>
-          <button className="btn" onClick={() => download(`attendwise-report-${today}.txt`, reportText(data, monthTotals.percent), 'text/plain')}>
+          <button className="btn" onClick={() => download(`attendwise-report-${today}.txt`, reportText(data, overallAttendance(data.records,data.policy,data.subjects).percent), 'text/plain')}>
             ⬇ Text report
           </button>
           <button
