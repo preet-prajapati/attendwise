@@ -62,7 +62,7 @@ export function Home() {
       </div>
       <span className="streak" title={'Best streak • '+streak.longest+' days'}><Flame size={18}/>{streak.current} day{streak.current===1?'':'s'}</span>
     </div>
-    <div className="dashboard">
+    <div className={'dashboard'+(day.sessions.length?' has-agenda':'')}>
     <div className="overview-col">
       <ForecastCard data={data} totals={totals} slots={upcoming} day={picked}/>
       {next && <a className="up-next" href={'#/subjects/'+next.subjectId}>
@@ -74,7 +74,7 @@ export function Home() {
       </a>}
     </div>
     <section className="card agenda">
-      <WeekAtGlance days={week} picked={picked} select={date=>select(date===today?null:date)}/>
+      <WeekAtGlance days={week} picked={picked} select={date=>{select(date===today?null:date);setMessage('');}}/>
       <div className="flex-between"><h2>{picked===today?'Today':fromISO(picked).toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'})}</h2>
         <a className="tiny-link" href={'#/calendar/'+picked}>Edit attendance <ArrowRight size={15}/></a>
       </div>

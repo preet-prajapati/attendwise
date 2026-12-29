@@ -16,7 +16,7 @@ export function DeskCalendar(face:Face) {
   useEffect(()=>{
     latest.current={face,paused};
     scene.current?.update(face,paused);
-  },[face.title,face.value,face.percent,face.good,paused]);
+  },[face.title,face.value,face.percent,face.good,face.marks,paused]);
   useEffect(()=>{
     let stopped=false;
     const surface=canvas.current!;

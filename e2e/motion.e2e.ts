@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 
+test.setTimeout(75000);
+
 test('calendar rotation, goal, week selection and read-only class forecast',async ({page})=>{
   const errors:string[]=[];
   page.on('pageerror',e=>errors.push(e.message));
@@ -21,12 +23,16 @@ test('calendar rotation, goal, week selection and read-only class forecast',asyn
   await page.mouse.move(bounds.x+185,bounds.y+90,{steps:6});
   await page.mouse.up();
   await button('Play 3D animation').click();
+  if(available) await expect(canvas).toHaveAttribute('data-renderer','webgl');
   await button('Classes').click();
   await button('Set up schedule').click();
   await button('CSV / Excel').click();
   await page.getByRole('dialog').locator('textarea').fill('Mon,09:00,10:00,Math\nTue,11:00,12:00,Math');
   await page.getByRole('button',{name:/Import 2 slot/}).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  await button('Edit Math at 09:00').click();
+  await expect(page.getByRole('dialog',{name:'Edit slot'})).toBeVisible();
+  await button('Cancel').click();
   await page.getByRole('navigation').getByText('Home').click();
   await button('Present').click();
   await expect(page.getByText('1 marked present')).toBeVisible();

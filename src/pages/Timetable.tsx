@@ -2,13 +2,13 @@
  * Weekly timetable editor (spec §4). Overlap detection warns before saving
  * (spec §4.6) but never blocks a deliberate choice.
  */
-import { CalendarPlus2, FileSpreadsheet, ScanLine, WandSparkles, ArrowUpRight, ChartPie, NotebookPen } from 'lucide-react';
+import { CalendarPlus2, FileSpreadsheet, ScanLine, WandSparkles, ArrowUpRight, ChartPie, NotebookPen, Pencil, Trash2 } from 'lucide-react';
 import { DeskCalendar } from '../components/DeskCalendar';
 import { ClassShare } from '../components/ClassShare';
 import { Balances } from '../components/Balances';
 import { useState } from 'react';
 import { useApp } from '../state';
-import { findOverlaps, weekdayName, todayISO } from '../core/calendar';
+import { findOverlaps, weekdayName, todayISO, fromISO } from '../core/calendar';
 import type { TimetableEntry, Weekday } from '../core/types';
 import { Modal } from '../components/ui';
 import { CsvImportDialog } from '../components/CsvImport';
@@ -185,20 +185,17 @@ export function Timetable() {
             <h2>{weekdayName(w)}</h2>
             {entries.map((e) => (
               <div className="session-row" key={e.id}>
-                <span className="session-time">{toTimeInput(e.startMin)} – {toTimeInput(e.endMin)}</span>
-                <span className="session-name">
-                  <span className="dot" style={{ background: subjColor(e.subjectId), display: 'inline-block', width: 9, height: 9, borderRadius: 5, marginRight: 6 }} />
-                  {subjName(e.subjectId)}
-                  <div className="type">
-                    {e.effectiveFrom}{e.effectiveTo ? ` → ${e.effectiveTo}` : ' → ongoing'}
-                    {e.label ? ` · ${e.label}` : ''}
-                  </div>
+                <span className="session-name" style={{borderColor:subjColor(e.subjectId)}}>
+                  <strong>{subjName(e.subjectId)}</strong>
+                  <span className="type">{toTimeInput(e.startMin)} – {toTimeInput(e.endMin)}{e.label ? ' · '+e.label : ''}</span>
+                  {e.effectiveFrom && <span className="type">From {fromISO(e.effectiveFrom).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}
+                    {e.effectiveTo ? ' to '+fromISO(e.effectiveTo).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}) : ''}</span>}
                 </span>
                 <span className="btn-row" style={{ marginTop: 0 }}>
-                  <button className="btn small" onClick={() => { setEditing(e); setShowForm(true); }}>Edit</button>
-                  <button className="btn small danger" onClick={() => {
+                  <button className="round" aria-label={'Edit '+subjName(e.subjectId)+' at '+toTimeInput(e.startMin)} onClick={()=>{setEditing(e);setShowForm(true);}}><Pencil size={17}/></button>
+                  <button className="round remove-slot" aria-label={'Delete '+subjName(e.subjectId)+' at '+toTimeInput(e.startMin)} onClick={() => {
                     if (window.confirm('Delete this weekly slot? Existing attendance records are kept.')) void deleteTimetableEntry(e.id);
-                  }}>Delete</button>
+                  }}><Trash2 size={17}/></button>
                 </span>
               </div>
             ))}

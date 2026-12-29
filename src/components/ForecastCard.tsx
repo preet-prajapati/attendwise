@@ -43,7 +43,7 @@ export function ForecastCard({data,totals,slots,day}:{
         {sim?<><X size={16}/>Close forecast</>:<><SlidersHorizontal size={16}/>What if?</>}
       </button>:<a className="forecast-btn" href="#/timetable"><CalendarRange size={16}/>Schedule</a>}
     </div>
-    <DeskCalendar title={sim?'After '+n:date.toLocaleDateString('en',{month:'long'})}
+    <DeskCalendar marks={totals.sessionsMarked} title={sim?'After '+n:date.toLocaleDateString('en',{month:'long'})}
       value={sim?pct(projection):String(date.getDate()).padStart(2,'0')} percent={score??0} good={good}/>
     {sim && <section className="forecast-panel">
       <div className="flex-between">

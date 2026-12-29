@@ -55,7 +55,12 @@ export function Analytics() {
     absent: data.records.filter((r) => !r.balance && !r.cancelled && r.status === 'absent').length,
     partial: data.records.filter((r) => !r.balance && !r.cancelled && r.status === 'partial').length,
   };
-  const statusTotal = statusCounts.present + statusCounts.absent + statusCounts.partial || 1;
+  const imported=data.records.filter(r=>r.balance && !r.cancelled && r.status!=='unmarked');
+  for(const row of imported){
+    statusCounts.present+=row.balance!.attended;
+    statusCounts.absent+=row.balance!.conducted-row.balance!.attended;
+  }
+  const statusTotal = statusCounts.present + statusCounts.absent + statusCounts.partial;
 
   // Exam eligibility (v0.3c): user picks a defaulter-rule preset; defaults to their policy.
   const [section,setSection]=useState(location.hash.endsWith('/leave')?'Plan leave':'Trends');
@@ -85,10 +90,11 @@ export function Analytics() {
             <i key={key} style={{width:statusCounts[key]/statusTotal*100+'%',background:'var(--'+color+')'}}/>)}
         </div>}
         <div className="stat-grid">
-          <Stat value={statusCounts.present} label={`Present (${Math.round((statusCounts.present / statusTotal) * 100)}%)`} color="var(--green)" />
-          <Stat value={statusCounts.absent} label={`Absent (${Math.round((statusCounts.absent / statusTotal) * 100)}%)`} color="var(--red)" />
+          <Stat value={statusCounts.present} label={`Present (${Math.round((statusCounts.present / (statusTotal || 1)) * 100)}%)`} color="var(--green)" />
+          <Stat value={statusCounts.absent} label={`Absent (${Math.round((statusCounts.absent / (statusTotal || 1)) * 100)}%)`} color="var(--red)" />
           <Stat value={statusCounts.partial} label="Partial" color="var(--amber)" />
         </div>
+        {imported.length>0 && <p className="hint">Includes imported totals. Monthly trends use dated marks only.</p>}
       </div>
 
       <div className="card">

@@ -117,6 +117,13 @@ export function Onboarding() {
   function changeGoal(n:number) {
     setRules({...rules,minPercent:String(n),warningPercent:String(n),defaulterPercent:String(Math.min(n,65))});
   }
+  function resumeQuickSetup(){
+    const minPercent=String(Math.min(100,Math.max(65,Math.round((target||75)/5)*5)));
+    setError(null);
+    setRules({...rules,minPercent,warningPercent:minPercent,defaulterPercent:'65',
+      unitMode:rules.unitMode==='periods'?'hours':rules.unitMode});
+    setManual(false);
+  }
   return (
     <div className={'app-shell setup'+(manual?' manual':'')}>
       <header className="app-header">
@@ -155,7 +162,7 @@ export function Onboarding() {
             <button className="round" aria-label="Raise target" disabled={target>=100} onClick={()=>changeGoal(target+5)}><Plus size={18}/></button>
           </div>
           <input id="goal" type="range" min={65} max={100} step={5} value={target}
-            aria-valuetext={target+'%'} style={{backgroundSize:((target-65)/35)*100+'% 6px'}}
+            aria-valuetext={target+'%'} style={{backgroundSize:((target-65)/35)*100+'% 6px,100% 6px'}}
             onChange={e=>changeGoal(Number(e.target.value))}/>
           <div className="count-by"><span>Count by</span>
             <div className="choice" role="group" aria-label="Count attendance by">
@@ -296,7 +303,7 @@ export function Onboarding() {
       {error && <p className="error-text" role="alert">{error}</p>}
 
       <div className="btn-row">
-        {step===0 && <button className="btn" onClick={()=>{setError(null);setRules({...rules,minPercent:String(Math.min(100,Math.max(65,Math.round((target||75)/5)*5))),warningPercent:String(Math.min(100,Math.max(65,Math.round((target||75)/5)*5))),defaulterPercent:'65',unitMode:rules.unitMode==='periods'?'hours':rules.unitMode});setManual(false);}}>Quick setup</button>}
+        {step===0 && <button className="btn" onClick={resumeQuickSetup}>Quick setup</button>}
         {step > 0 && <button className="btn" onClick={() => { setError(null); setStep((s) => s - 1); }}>Back</button>}
         {step < STEPS.length - 1
           ? <button className="btn primary" onClick={next}>Continue</button>

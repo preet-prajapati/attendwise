@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test('mobile semester setup, repeated lectures, quick marks, backup and offline reload',async ({page,context})=>{
+  test.setTimeout(75000);
   const errors:string[] = [];
   page.on('pageerror',e=>errors.push(e.message));
   await page.clock.setFixedTime(new Date('2026-01-05T14:00:00'));

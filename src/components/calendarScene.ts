@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 
 // The calendar is built in local space, with +z pointing out of the paper.
 // The binder, individual sheets, floating seal and accents move independently.
-export type Face = { title: string; value: string; percent: number; good: boolean };
+export type Face = { title: string; value: string; percent: number; good: boolean; marks?: number };
 export function mountCalendar(canvas: HTMLCanvasElement, initial: Face, ready: () => void) {
   const gl = canvas.getContext('webgl2',{ alpha:true, antialias:true, powerPreference:'low-power' });
   if (!gl) return;
@@ -83,12 +83,12 @@ export function mountCalendar(canvas: HTMLCanvasElement, initial: Face, ready: (
   const coin = solid(seal,new T.CylinderGeometry(.58,.58,.19,64),lemon,0,0,0);
   coin.rotation.x=Math.PI/2;
   const rim=solid(seal,new T.TorusGeometry(.516,.053,12,60),lemon,0,0,.087);
-  const strokes = [-1,1].map(side=>solid(seal,new T.CapsuleGeometry(.064,side<0?.24:.47,5,12),ink,0,0,.122));
+  const strokes = [-1,1].map(side=>solid(seal,new T.CapsuleGeometry(.064,side<0 ? .24 : .47,5,12),ink,0,0,.122));
   function updateSeal(good:boolean){
     rim.material=coin.material=good?lemon:orange;
     strokes[0].position.set(good?-.175:0,good?-.075:.09,.125);
-    strokes[1].position.set(good?.089:0,good?-.002:-.22,.125);
-    strokes[0].rotation.z=good?.81:0;
+    strokes[1].position.set(good ? .089 : 0,good?-.002:-.22,.125);
+    strokes[0].rotation.z=good ? .81 : 0;
     strokes[1].rotation.z=good?-.69:0;
     strokes[1].scale.y=good?1:.24;
   }
@@ -165,7 +165,7 @@ export function mountCalendar(canvas: HTMLCanvasElement, initial: Face, ready: (
   resize();
   return {
     update(next:Face,stop:boolean){
-      const changed=face.value!==next.value || face.percent!==next.percent || face.title!==next.title || face.good!==next.good;
+      const changed=face.value!==next.value || face.marks!==next.marks || face.percent!==next.percent || face.title!==next.title || face.good!==next.good;
       face=next; paused=stop;
       if(stop || reduce.matches) reset();
       else if (changed) bounce=1;
@@ -188,7 +188,7 @@ export function mountCalendar(canvas: HTMLCanvasElement, initial: Face, ready: (
       canvas.removeEventListener('webglcontextrestored',wake);
       materials.forEach(m=>m.dispose());
       geometries.forEach(g=>g.dispose());
-      texture.dispose();renderer.dispose();
+      texture.dispose();renderer.dispose();renderer.forceContextLoss();
     }
   };
 }
