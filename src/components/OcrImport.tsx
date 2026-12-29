@@ -37,11 +37,16 @@ export function OcrImportDialog({ onClose }: { onClose: () => void }) {
   const onPickFile = async (file: File) => {
     setErr(null);
     if (imageUrl) URL.revokeObjectURL(imageUrl);
-    setImageUrl(URL.createObjectURL(file));
+    const isPdf = /\.pdf$/i.test(file.name);
+    setImageUrl(isPdf ? null : URL.createObjectURL(file));
     setText('');
     setBusy(true);
     setProgress(0);
     try {
+      if(isPdf) {
+        setText(await (await import('../core/documents')).readPdf(file));
+        return;
+      }
       // Lazy-load so the OCR engine only ships to users who press the button.
       const { createWorker } = await import('tesseract.js');
       const worker = await createWorker('eng', 1, {
@@ -98,7 +103,7 @@ export function OcrImportDialog({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Modal title="Import timetable from photo" onClose={onClose}>
+    <Modal title="Photo or text PDF" onClose={onClose}>
       <p className="hint">Take or choose a clear photo of the printed timetable.
         Recognition happens <strong>on this device</strong> — the image is never
         uploaded. Check the preview and fix any garbled rows before importing.</p>
@@ -113,8 +118,8 @@ export function OcrImportDialog({ onClose }: { onClose: () => void }) {
             e.target.value = '';
           }} />
         <button className="btn small" disabled={busy}
-          onClick={() => galleryRef.current?.click()}>🖼️ From gallery</button>
-        <input ref={galleryRef} type="file" accept="image/*" hidden
+          onClick={() => galleryRef.current?.click()}>Gallery or PDF</button>
+        <input ref={galleryRef} type="file" accept="image/*,.pdf" hidden
           onChange={(e) => {
             const f = e.target.files?.[0];
             if (f) void onPickFile(f);

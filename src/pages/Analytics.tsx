@@ -30,6 +30,7 @@ export function Analytics() {
   // Monthly trend
   const months = new Map<string, typeof data.records>();
   for (const r of data.records) {
+    if (r.balance || r.cancelled) continue;
     const key = r.date.slice(0, 7);
     if (!months.has(key)) months.set(key, []);
     months.get(key)!.push(r);
@@ -48,9 +49,9 @@ export function Analytics() {
 
   // Status distribution
   const statusCounts = {
-    present: data.records.filter((r) => !r.cancelled && r.status === 'present').length,
-    absent: data.records.filter((r) => !r.cancelled && r.status === 'absent').length,
-    partial: data.records.filter((r) => !r.cancelled && r.status === 'partial').length,
+    present: data.records.filter((r) => !r.balance && !r.cancelled && r.status === 'present').length,
+    absent: data.records.filter((r) => !r.balance && !r.cancelled && r.status === 'absent').length,
+    partial: data.records.filter((r) => !r.balance && !r.cancelled && r.status === 'partial').length,
   };
   const statusTotal = statusCounts.present + statusCounts.absent + statusCounts.partial || 1;
 
@@ -68,7 +69,7 @@ export function Analytics() {
   return (
     <>
       <div className="card">
-        <div className="flex-between"><h2>Attendance distribution</h2><a href="#/whatif">Simulate classes</a></div>
+        <div className="flex-between"><h2>Logged classes</h2><a href="#/whatif">Simulate classes</a></div>
         <div className="stat-grid">
           <Stat value={statusCounts.present} label={`Present (${Math.round((statusCounts.present / statusTotal) * 100)}%)`} color="var(--green)" />
           <Stat value={statusCounts.absent} label={`Absent (${Math.round((statusCounts.absent / statusTotal) * 100)}%)`} color="var(--red)" />

@@ -32,6 +32,13 @@ export function CsvImportDialog({ onClose }: { onClose: () => void }) {
   const unresolved = good.filter((r) => !r.matchedSubjectId);
 
   const readFile = (file: File) => {
+    if (/\.xlsx$/i.test(file.name)) {
+      setBusy(true);
+      setErr(null);
+      void import('../core/documents').then(m => m.readSheet(file)).then(setText)
+        .catch(e => setErr(e.message)).finally(() => setBusy(false));
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => setText(String(reader.result ?? ''));
     reader.onerror = () => setErr('Could not read that file.');
@@ -68,7 +75,7 @@ export function CsvImportDialog({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Modal title="Import timetable from CSV" onClose={onClose}>
+    <Modal title="Spreadsheet · first sheet" onClose={onClose}>
       <p className="hint">One row per weekly slot. Download the template, fill it in,
         then paste or upload. Times accept 24h or AM/PM; days accept Mon…Sun or 1–7.</p>
 
@@ -81,8 +88,8 @@ export function CsvImportDialog({ onClose }: { onClose: () => void }) {
           a.click();
           URL.revokeObjectURL(a.href);
         }}>⬇ Template</button>
-        <button className="btn small" onClick={() => fileRef.current?.click()}>📂 Upload CSV…</button>
-        <input ref={fileRef} type="file" accept=".csv,text/csv,text/plain" hidden
+        <button className="btn small" onClick={() => fileRef.current?.click()}>📂 Upload CSV or XLSX</button>
+        <input ref={fileRef} type="file" accept=".csv,.xlsx,text/csv,text/plain" hidden
           onChange={(e) => { const f = e.target.files?.[0]; if (f) readFile(f); e.target.value = ''; }} />
       </div>
 

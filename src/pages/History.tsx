@@ -21,7 +21,7 @@ export function History() {
 
   const cfg = toCalendarConfig(data);
   const monthRecords = data.records
-    .filter((r) => r.date.startsWith(month))
+    .filter((r) => !r.balance && r.date.startsWith(month))
     .sort((a, b) => b.date.localeCompare(a.date) || b.startMin - a.startMin);
   const monthTotals = computeTotals(monthRecords, data.policy);
   const subjName = (id: string) => data.subjects.find((s) => s.id === id)?.name ?? 'Unknown';
@@ -37,6 +37,7 @@ export function History() {
   return (
     <>
       <h1 style={{ fontSize: '1.2rem' }}>History</h1>
+      {data.subjects.filter(s => s.balance).map(s => <p key={s.id} className="hint">{s.name} through {s.balance!.through} · {s.balance!.attended}/{s.balance!.conducted} included in totals</p>)}
 
       <div className="card">
         <div className="flex-between mb">
@@ -102,7 +103,7 @@ export function History() {
               profile: data.profile,
               policy: data.policy,
               subjectTotals: subjectBreakdown(data.records, data.policy, data.subjects),
-              overall: overallAttendance(data.records, data.policy),
+              overall: overallAttendance(data.records, data.policy,data.subjects),
               records: data.records,
             })}
           >

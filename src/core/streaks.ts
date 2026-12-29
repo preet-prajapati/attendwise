@@ -25,7 +25,7 @@ export interface DaySummary {
 export function summarizeDays(records: AttendanceRecord[]): Map<string, DaySummary> {
   const days = new Map<string, DaySummary>();
   for (const r of records) {
-    if (r.cancelled) continue;
+    if (r.cancelled || r.balance) continue;
     let d = days.get(r.date);
     if (!d) { d = { date: r.date, conducted: 0, absent: 0 }; days.set(r.date, d); }
     d.conducted += 1;

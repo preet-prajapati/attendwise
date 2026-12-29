@@ -2,6 +2,7 @@
  * Weekly timetable editor (spec §4). Overlap detection warns before saving
  * (spec §4.6) but never blocks a deliberate choice.
  */
+import { Balances } from '../components/Balances';
 import { useState } from 'react';
 import { useApp } from '../state';
 import { findOverlaps, weekdayName, todayISO } from '../core/calendar';
@@ -111,6 +112,7 @@ function EntryForm({ initial, onSave, onClose }: {
 }
 
 export function Timetable() {
+  const [balances,setBalances] = useState(false);
   const { data, addTimetableEntry, updateTimetableEntry, deleteTimetableEntry } = useApp();
   const [showForm, setShowForm] = useState(false);
   const [showImport, setShowImport] = useState(false);
@@ -135,17 +137,21 @@ export function Timetable() {
         <h1 style={{ fontSize: '1.2rem' }}>Schedule</h1>
         <a className="btn small" href="#/subjects">Manage subjects</a>
         <span className="btn-row" style={{ marginTop: 0 }}>
-          <button className="btn small" onClick={() => setShowImport(true)}>⬆ Import CSV</button>
-          <button className="btn small" onClick={() => setShowOcrImport(true)}>📷 Import photo</button>
-          <button className="btn small" onClick={() => setShowAiImport(true)} title="Opt-in: sends the photo to Google Gemini with your own API key">✨ AI import</button>
+          <button className="btn small" onClick={() => setShowImport(true)}>CSV / Excel</button>
+          <button className="btn small" onClick={() => setShowOcrImport(true)}>Photo / PDF</button>
+          <button className="btn small" onClick={() => setShowAiImport(true)} title="Opt-in: sends the photo to Google Gemini with your own API key">Advanced AI</button>
           <button className="btn primary small" onClick={() => { setEditing(null); setShowForm(true); }}>
             + Add slot
           </button>
         </span>
       </div>
-      <p className="hint">Weekly recurring slots. Sessions are generated automatically; holidays and
-        cancellations adjust them. Got a spreadsheet or a printed timetable? Import it as CSV.</p>
+      <p className="hint">Import a weekly timetable and check the preview. For a one-off class, set both dates to the same day.</p>
 
+      <div className="card"><h2>Already partway through the semester?</h2>
+        <p>Start with official totals or compare them with your marks.</p>
+        <button className="btn" onClick={() => setBalances(true)}>Import college attendance</button>
+      </div>
+      {balances && <Balances close={() => setBalances(false)}/>}
       {data.timetable.length === 0 && (
         <div className="card"><Empty text="No timetable yet. Add your weekly slots to start tracking attendance." /></div>
       )}

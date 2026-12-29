@@ -44,10 +44,16 @@ export function buildSemesterReportHtml(d: ReportData): string {
       ? `from ${d.from}`
       : 'full period';
 
-  const present = records.filter((r) => r.status === 'present').length;
-  const absent = records.filter((r) => r.status === 'absent').length;
-  const partial = records.filter((r) => r.status === 'partial').length;
-  const conducted = records.filter((r) => !r.cancelled && r.status !== 'unmarked').length;
+  const counts = records.reduce((c,r) => {
+    if (r.cancelled || r.status === 'unmarked') return c;
+    if (r.balance) {
+      c.present += r.balance.attended;
+      c.absent += r.balance.conducted - r.balance.attended;
+    } else c[r.status]++;
+    return c;
+  }, { present:0, absent:0, partial:0 });
+  const { present, absent, partial } = counts;
+  const conducted = present + absent + partial;
 
   const unitWord = policy.unitMode === 'hours' ? 'attended hours'
     : policy.unitMode === 'periods' ? 'attended periods' : 'attended classes';

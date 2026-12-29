@@ -144,6 +144,7 @@ export function expandOneDay(
 
   for (const e of entries) {
     const subj = config.subjects.find((s) => s.id === e.subjectId);
+    if (subj?.balance && date <= subj.balance.through) continue;
     const session: ScheduledSession = {
       id: `${date}|${e.subjectId}|${e.startMin}`,
       date,

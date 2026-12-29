@@ -49,7 +49,7 @@ export function useRowImport() {
 
     if (!data) throw Error('Select a profile first.');
     const profileId = data.profile.id;
-    const count = await db.transaction('rw', [db.subjects, db.timetable], async () => {
+    const count = await db.transaction('rw', [db.subjects, db.timetable, db.configs], async () => {
       const subjects = await db.subjects.where('profileId').equals(profileId).toArray();
       const slots = await db.timetable.where('profileId').equals(profileId).toArray();
       const norm = (s?: string) => s?.trim().toLowerCase();
@@ -77,11 +77,16 @@ export function useRowImport() {
         slots.push(slot);
         entries.push(slot);
       }
+      const config = await db.configs.get(profileId);
+      if (!config) throw Error('Missing profile configuration.');
+      const workingDays = [...new Set([...config.workingDays,...entries.map(s => s.dayOfWeek)])].sort();
+      await db.configs.update(profileId,{ workingDays });
       await db.subjects.bulkAdd(additions);
       await db.timetable.bulkAdd(entries);
       return entries.length;
     });
     await reload();
+    if(!count) throw Error('These classes are already in your schedule.');
     return count;
   };
 

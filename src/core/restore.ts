@@ -1,3 +1,4 @@
+import { validBalance } from './balances';
 import { db } from './db';
 import type { BackupFile } from './export';
 import { uid } from './types';
@@ -10,6 +11,7 @@ export function remapBackup(b: BackupFile) {
   const ids = new Map<string, string>();
   const copy = <T extends { id: string }>(row: T) => ({ ...row, id: uid(), profileId });
   const subjects = b.subjects.map(s => {
+    if (s.balance && !validBalance(s.balance)) throw Error('Invalid starting totals.');
     if (!s.id || !s.name || ids.has(s.id)) throw Error('Invalid or duplicate subject.');
     const row = copy(s);
     ids.set(s.id, row.id);
@@ -29,7 +31,7 @@ export function remapBackup(b: BackupFile) {
     events: b.events.map(copy),
     cancellations: b.cancellations.map(c => ({ ...copy(c), subjectId: c.subjectId ? ref(c.subjectId) : undefined })),
     records: b.records.map(r => {
-      if (!Array.isArray(r.audit) || !Number.isFinite(r.durationMinutes) || r.durationMinutes <= 0 ||
+      if (r.balance || !Array.isArray(r.audit) || !Number.isFinite(r.durationMinutes) || r.durationMinutes <= 0 ||
           !Number.isFinite(r.attendedMinutes) || r.attendedMinutes < 0 || r.attendedMinutes > r.durationMinutes ||
           !['present','absent','partial','unmarked'].includes(r.status)) throw Error('Invalid attendance record.');
       return { ...copy(r), subjectId: ref(r.subjectId) };

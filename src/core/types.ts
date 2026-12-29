@@ -48,7 +48,10 @@ export interface SubjectPolicyOverride {
   allowPartial?: boolean;
 }
 
+export interface Balance { attended: number; conducted: number; through: string }
+
 export interface Subject {
+  balance?: Balance;
   id: string;
   profileId: string;
   name: string;
@@ -99,6 +102,7 @@ export interface SessionCancellation {
 
 /** Persisted attendance. Snapshots name/duration so timetable edits never rewrite history. */
 export interface AttendanceRecord {
+  balance?: Balance;
   id: string;
   profileId: string;
   date: string;

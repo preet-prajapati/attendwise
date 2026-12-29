@@ -97,7 +97,7 @@ function fmtMinOfDay(min: number): string {
 function trendOf(profile: ProfileData, policy: Policy): FactsPacket['trend'] {
   const byDate = new Map<string, { attended: number; conducted: number }>();
   for (const r of profile.records) {
-    if (r.cancelled) continue;
+    if (r.cancelled || r.balance) continue;
     const slot = byDate.get(r.date) ?? { attended: 0, conducted: 0 };
     // attendedMinutes already encodes present/partial weights (engine math).
     slot.conducted += r.durationMinutes;
@@ -126,7 +126,7 @@ export function buildFactsPacket(profile: ProfileData): FactsPacket {
   const today = todayISO();
   const records = profile.records;
 
-  const overall = overallAttendance(records, policy);
+  const overall = overallAttendance(records, policy,profile.subjects);
   const subjTotals = subjectBreakdown(records, policy, profile.subjects);
   const rule = resolveRule('policy', policy);
   const elig = computeEligibility(subjTotals, overall, rule, policy);

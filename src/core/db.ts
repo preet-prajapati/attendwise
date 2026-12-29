@@ -2,6 +2,7 @@
  * IndexedDB persistence via Dexie. The ONLY module that performs I/O.
  * All queries are scoped by profileId (data isolation between profiles).
  */
+import { withBalances } from './balances';
 import { applyClosures } from './calendar';
 import Dexie, { type Table } from 'dexie';
 import type {
@@ -141,7 +142,7 @@ export async function loadProfileData(profileId: string): Promise<ProfileData> {
   if (!profile || !policy || !config) throw new Error(`Profile ${profileId} incomplete`);
   const calendar = { workingDays: config.workingDays, subjects, timetable, events, cancellations };
   return { profile, policy, config, subjects, timetable, events, cancellations,
-    rawRecords: records, records: applyClosures(records, calendar) };
+    rawRecords: records, records: withBalances(applyClosures(records, calendar), subjects) };
 }
 
 export function toCalendarConfig(d: {

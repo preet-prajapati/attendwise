@@ -302,7 +302,7 @@ export function SubjectDetail({ id }: { id: string }) {
           <div className="stat"><div className="value">{+totals.attendedUnits.toFixed(1)}</div><div className="label">Attended ({u})</div></div>
           <div className="stat"><div className="value">{+totals.conductedUnits.toFixed(1)}</div><div className="label">Conducted ({u})</div></div>
           <div className="stat"><div className="value">{totals.absences}</div><div className="label">Absences</div></div>
-          <div className="stat"><div className="value">{recs.filter((r) => r.status === 'partial').length}</div><div className="label">Partial</div></div>
+          <div className="stat"><div className="value">{recs.filter((r) => !r.balance && !r.cancelled && r.status === 'partial').length}</div><div className="label">Partial</div></div>
         </div>
       </div>
 
@@ -337,10 +337,10 @@ export function SubjectDetail({ id }: { id: string }) {
                   {[...recs].sort((a, b) => b.date.localeCompare(a.date) || b.startMin - a.startMin).slice(0, 40).map((r) => (
                     <tr key={r.id}>
                       <td>{r.date}</td>
-                      <td>{fmtRange(r.startMin, r.endMin)}</td>
+                      <td>{r.balance ? 'Opening balance' : fmtRange(r.startMin, r.endMin)}</td>
                       <td>
                         <span className={'badge ' + (r.status === 'present' ? 'safe' : r.status === 'absent' ? 'defaulter' : 'warning')}>
-                          {r.status}{r.cancelled ? ' (cancelled)' : ''}
+                          {r.balance ? r.balance.attended+'/'+r.balance.conducted : r.status}{r.cancelled ? ' (cancelled)' : ''}
                         </span>
                       </td>
                       <td>{r.attendedMinutes}/{r.durationMinutes} min</td>

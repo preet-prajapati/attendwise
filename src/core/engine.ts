@@ -70,6 +70,15 @@ export function computeTotals(
   let absences = 0;
   for (const r of records) {
     if (r.cancelled || r.status === 'unmarked') continue;
+    if (r.balance) {
+      const {attended,conducted} = r.balance;
+      const weight = sessionWeight(r.durationMinutes / conducted,policy);
+      attendedUnits += attended * weight;
+      conductedUnits += conducted * weight;
+      sessionsMarked += conducted;
+      absences += conducted - attended;
+      continue;
+    }
     const cw = sessionWeight(r.durationMinutes, policy);
     conductedUnits += cw;
     attendedUnits += attendedWeightOf(r, policy);

@@ -65,7 +65,7 @@ export function exportCSV(records: AttendanceRecord[]): void {
   for (const r of [...records].sort((a, b) => a.date.localeCompare(b.date) || a.startMin - b.startMin)) {
     lines.push([
       r.date, csvCell(r.subjectNameSnapshot), r.startMin, r.endMin, r.durationMinutes,
-      r.status, r.attendedMinutes, r.cancelled ? 'yes' : 'no', r.editedCount,
+      r.balance ? 'opening '+r.balance.attended+'/'+r.balance.conducted : r.status, r.attendedMinutes, r.cancelled ? 'yes' : 'no', r.editedCount,
     ].join(','));
   }
   download('attendwise-attendance.csv', lines.join('\n'), 'text/csv');
