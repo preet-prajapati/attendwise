@@ -2,7 +2,8 @@ import { PSM } from 'tesseract.js';
 import { detectGrid, ignored, readDay, period, subjectText, asCsv, timeText, type Rect } from './grid';
 import { localWorker } from './localOcr';
 
-export type Scan={text:string;grid:boolean;notes:string[];effective?:string};
+export type Position={row:number;first:number;last:number;check:boolean};
+export type Scan={positions?:Position[];text:string;grid:boolean;notes:string[];effective?:string};
 
 function canvas(w:number,h:number){
   const c=document.createElement('canvas');
@@ -56,9 +57,15 @@ export async function scan(file:File,progress:(n:number)=>void,signal:AbortSigna
       return {lines:data.text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean),confidence:data.confidence};
     }
     let effective:string|undefined;
-    const headerY=grid.headers[0].top;
+    const headerY=grid.headers[0].top; // a date may appear above the table
     if(headerY>15){
-      const title=await read({top:0,left:0,right:w,bottom:headerY});
+      let titleEnd=headerY;
+      for(let y=0;y<headerY;y++){
+        let count=0;
+        for(let x=0;x<w;x++) count+=ink[y*w+x];
+        if(count>w*.56){titleEnd=y;break;}
+      }
+      const title=titleEnd>15?await read({top:0,left:0,right:w,bottom:titleEnd},true):null;
       const date=title?.lines.join(' ').match(/w\.?\s*e\.?\s*f\.?[\s:.-]*(\d{1,2})[-./](\d{1,2})[-./](20\d\d)/i);
       if(date){
         const iso=[date[3],date[2].padStart(2,'0'),date[1].padStart(2,'0')].join('-');
@@ -79,6 +86,7 @@ export async function scan(file:File,progress:(n:number)=>void,signal:AbortSigna
       else if(!ignored.test(raw)) notes.push('Check time column '+times.length+' ('+(raw||'unreadable')+').');
     }
     const result:string[]=[];
+    const positions:Position[]=[];
     let uncertain=0;
     for(const [i,row] of grid.rows.entries()){
       progress(.1+.89*step++/total);
@@ -94,13 +102,15 @@ export async function scan(file:File,progress:(n:number)=>void,signal:AbortSigna
         const valid=/[A-Za-z]/.test(name) && !/^\(|^(?:lab|l)-?\d+$/i.test(name);
         const start=times[cell.first],end=times[cell.last];
         const complete=times.slice(cell.first,cell.last+1).every(Boolean);
+        const room=detail.map(s=>s.replace(/^\[(?=[a-z]+-\d+$)/i,'')).join(' ');
         if(block.confidence<65) uncertain++;
+        positions.push({row:i,first:cell.first,last:cell.last,check:block.confidence<65});
         result.push(asCsv([day?String(day):'',start?timeText(start[0]):'',
-          end && complete?timeText(end[1]):'',valid?name:'','',detail.join(' ')]));
+          end && complete?timeText(end[1]):'',valid?name:'','',room]));
       }
     }
     if(uncertain) notes.push('Check spelling carefully. '+uncertain+' cells had low OCR confidence.');
     if(!result.length) notes.push('No classes detected. Try a clear, straight screenshot.');
-    return {text:result.join('\n'),grid:true,notes,effective};
+    return {text:result.join('\n'),grid:true,notes,effective,positions};
   } finally { await worker.terminate(); }
 }

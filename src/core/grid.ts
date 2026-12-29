@@ -63,7 +63,7 @@ export function detectGrid(ink:Uint8Array,w:number,h:number):Grid|null {
 
 export function readDay(raw:string) {
   const letters=raw.toLowerCase().replace(/[^a-z]/g,'');
-  return parseDay(letters) ?? (letters.length>3?parseDay(letters.slice(0,3)):null);
+  return parseDay(letters) ?? (letters.length>3 && letters.length<=10?parseDay(letters.slice(0,3)):null);
 }
 
 export function period(raw:string,previous=0):[number,number]|null{

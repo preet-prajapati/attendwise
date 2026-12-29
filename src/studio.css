@@ -362,3 +362,13 @@ summary { cursor:pointer; }
 .assistant-page .chip-row { display:flex; gap:6px; }
 .assistant-page .chip { min-height:40px; }
 @media(prefers-reduced-motion:no-preference){.brief-body,.trip-option {animation:enter .22s ease-out;}}
+
+.grid-list { max-height:38svh; overflow:auto; border-radius:16px; border:1px solid var(--border); }
+.grid-list details { padding:0 12px; background:var(--surface); border-bottom:1px solid var(--border); }
+.grid-list details[open] { padding-bottom:12px; background:var(--surface-2); }
+.grid-list summary { display:grid; grid-template-columns:auto 1fr auto; gap:3px 9px; padding:12px 0; align-items:center; font-size:.82rem; }
+.grid-list summary::-webkit-details-marker { display:none; }
+.grid-list summary small { grid-column:1/-1; font-size:.74rem; }
+.grid-list details[open] svg { transform:rotate(180deg); }
+.grid-list details[open] .btn svg { transform:none; }
+.grid-review { margin:12px 0; }

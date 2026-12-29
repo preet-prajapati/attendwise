@@ -11,6 +11,8 @@ import { parseTimetableCSV, type CsvRow } from '../core/csvImport';
 import { todayISO, weekdayName } from '../core/calendar';
 import { fmtMin } from '../core/types';
 import { Modal } from './ui';
+import { GridReview } from './GridReview';
+import type { Position } from '../core/scan';
 import { useRowImport } from './useRowImport';
 
 export function OcrImportDialog({ onClose }: { onClose: () => void }) {
@@ -18,6 +20,7 @@ export function OcrImportDialog({ onClose }: { onClose: () => void }) {
   const { run: runImport } = useRowImport();
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [progress, setProgress] = useState<number | null>(null); // null = idle
+  const [positions,setPositions]=useState<Position[]>([]);
   const [grid,setGrid]=useState(false);
   const [notes,setNotes]=useState<string[]>([]);
   const job=useRef<AbortController>();
@@ -57,7 +60,7 @@ export function OcrImportDialog({ onClose }: { onClose: () => void }) {
       job.current=controller;
       const {scan}=await import('../core/scan');
       const result=await scan(file,setProgress,controller.signal);
-      setGrid(result.grid);setText(result.text);setNotes(result.notes);
+      setPositions(result.positions||[]);setGrid(result.grid);setText(result.text);setNotes(result.notes);
       if(result.effective) setEffectiveFrom(result.effective);
     } catch (e) {
       setErr('Could not read this file. '+(e as Error).message);
@@ -139,12 +142,16 @@ export function OcrImportDialog({ onClose }: { onClose: () => void }) {
         </div>
       )}
 
-      {grid && <div className="notice info">Grid detected · {good.length} slots · {good.reduce((n,r)=>n+r.endMin!-r.startMin!,0)/60} hours
-        <div className="small">Check the day, start, end, subject, code and room on each line. Delete unwanted lines.</div></div>}
+      {grid && <div className="notice info">Grid detected · {good.length} slots · {Number((good.reduce((n,r)=>n+r.endMin!-r.startMin!,0)/60).toFixed(2))} hours
+        <div className="small">Tap any slot to correct it. Check the start date below.</div></div>}
       {notes.map(note=><p className="hint" key={note}>{note}</p>)}
-      {text && (
+      {grid && <GridReview text={text} rows={rows} positions={positions}
+        change={(value,next)=>{setPositions(next);setText(value);}}/>}
+      {grid && errors.length>0 && <p className="error-text" role="alert">Correct or remove {errors.length} incomplete slots to continue.</p>}
+      {grid && !errors.length && <p style={{marginTop:8}} className="hint">{unresolved.length} new subjects · {count} slots selected</p>}
+      {!grid && !busy && (imageUrl || text || notes.length>0) && (
         <textarea
-          rows={5}
+          rows={5} placeholder="Monday,09:00,10:00,Math"
           aria-label="Recognised text (editable)"
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -165,7 +172,7 @@ export function OcrImportDialog({ onClose }: { onClose: () => void }) {
         </select>
       </label>
 
-      {rows.length > 0 && (
+      {!grid && rows.length > 0 && (
         <div className="card" style={{ maxHeight: 240, overflowY: 'auto', padding: 8 }}>
           <p className="small muted" style={{ margin: '0 0 6px' }}>
             Preview: {good.length} row{good.length === 1 ? '' : 's'} ready

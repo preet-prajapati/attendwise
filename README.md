@@ -12,6 +12,14 @@ An offline-first student attendance planner for Android and the web. No account 
 
 These phone previews use a fictional timetable.
 
+## Import a timetable image
+
+Choose **Schedule → Scan photo / PDF → Gallery or PDF**. Use a straight, tightly cropped screenshot of a printed table with visible borders, English weekdays down the left and time ranges across the top. Leave the day and time headings in the crop. The scanner reads the grid on your device, combines merged periods and skips narrow breaks. It can also read printed lists of classes and text PDFs.
+
+Tap a row to fix the day, time, name or room. Shared heading corrections update the matching cells across the table. Turn that option off to adjust just one slot. Review the number of classes, weekly hours and effective date before importing. Cropped borders, blurry photos, unusual layouts and short subject codes can cause mistakes. Use CSV / Excel if the layout cannot be read.
+
+The Android build bundles Tesseract and English recognition data. For offline use in a browser, let the web app install its cached files while online first. The separate Advanced AI option still requires provider credentials.
+
 ## Daily planning
 
 Open the briefing beside your greeting to catch up on unmarked classes from the last seven days. Review targets and recovery dates for active subjects. Use **Insights → Plan leave → Find the best dates** to compare breaks of 1–31 days. This uses recorded exams, class durations and subject thresholds. Check scheduled closures and missing timetable entries before making plans.
