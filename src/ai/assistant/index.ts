@@ -4,6 +4,9 @@
  * an explanation layer only — every number it may mention comes from the
  * packet, and responses that look like they invent data are refused.
  */
+import { cloudConsent } from '../settings';
+import { subjectBreakdown,recoveryPlan } from '../../core/engine';
+import { forecastSlots, horizon } from '../../core/planner';
 import { getProvider } from '../providers';
 import { AiError, type AIProviderConfig } from '../providers/types';
 import { toProviderConfig } from '../settings';
@@ -30,7 +33,7 @@ STRICT RULES:
 - You have no ability to change data; you only explain and recommend.`;
 
 function packetDigest(p: FactsPacket): string {
-  return JSON.stringify(p);
+  return JSON.stringify({...p,profileName:'Student'});
 }
 
 /**
@@ -80,8 +83,29 @@ export async function askAssistant(opts: AskOptions): Promise<AssistantReply> {
   const packet = opts.profile ? buildFactsPacket(opts.profile) : null;
   const config = opts.config !== undefined ? opts.config : toProviderConfig();
 
+  const target = opts.question.match(/(\d{1,3}(?:\.\d+)?)\s*%/);
+  if(opts.profile && (detectIntent(opts.question)==='reach' || detectIntent(opts.question)==='recover')) {
+    const data = opts.profile;
+    const slots = forecastSlots(data);
+    const rows = subjectBreakdown(data.records,data.policy,data.subjects).filter(t=>t.percent!==null);
+    if(target && Number(target[1])>100) return {local:true,text:'Choose a target between 0 and 100%.'};
+    if(!rows.length) return {local:true,text:'Add starting totals or mark a class to calculate recovery.'};
+    const lines = rows.map(t=>{
+      const goal = target ? Number(target[1]) : t.effectivePolicy!.minPercent;
+      const upcoming = slots.filter(s=>s.subjectId===t.subjectId);
+      const plan = recoveryPlan(t,upcoming,t.effectivePolicy!,goal);
+      const prefix = t.subjectName+' · '+goal+'% — ';
+      return prefix+(plan.unitsNeeded===0 ? 'already reached' : !plan.achievable ?
+        'not reachable on the schedule through '+horizon(data) :
+        'attend the next '+plan.sessionsNeeded.length+' by '+upcoming[plan.sessionsNeeded.length-1].date);
+    });
+    return {local:true,text:lines.join('\n')};
+  }
+
   const tryAi = async (): Promise<AssistantReply | null> => {
     if (!config || !config.model.trim()) return null;
+    const local = config.provider==='ollama' && /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(config.baseUrl || 'http://localhost');
+    if(!local && !cloudConsent()) return null;
     const provider = getProvider(config.provider);
     if (!provider.capabilities(config).text) {
       throw new AiError('config', 'This provider does not support text generation.');
@@ -97,7 +121,7 @@ export async function askAssistant(opts: AskOptions): Promise<AssistantReply> {
         ],
         temperature: 0.3,
         signal: opts.signal,
-        onToken: opts.onToken,
+        // Display only the checked response.
       },
       config,
     );

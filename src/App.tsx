@@ -7,7 +7,7 @@ import { scheduleBackup } from './core/cloud';
 import { BillingSync, usePro } from './components/Pro';
 import { useApp } from './state';
 import { maybeNotifyToday, maybeWeeklySummary } from './core/notifications';
-import { Tour, isTourDone } from './components/Tour';
+import { Tour } from './components/Tour';
 import { Onboarding } from './pages/Onboarding';
 import { Home } from './pages/Home';
 import { Subjects, SubjectDetail } from './pages/Subjects';

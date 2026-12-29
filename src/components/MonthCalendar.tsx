@@ -71,7 +71,7 @@ export function MonthCalendar({
       <div className="cal-grid" role="grid" aria-label={`Calendar ${monthName}`}>
         {cells.map((day, i) => {
           if (!day) return <div key={`e${i}`} className="cal-cell empty" aria-hidden="true" />;
-          const recs = records.filter((r) => r.date === day.date);
+          const recs = records.filter((r) => !r.balance && !r.cancelled && r.status !== 'unmarked' && r.date === day.date);
           return (
             <button
               key={day.date}

@@ -7,7 +7,7 @@
 import { useMemo, useState } from 'react';
 import { policyForSubject } from '../core/engine';
 import { useApp } from '../state';
-import { toCalendarConfig } from '../core/db';
+import { db, saveRecord, toCalendarConfig } from '../core/db';
 import { expandDaySchedules, todayISO } from '../core/calendar';
 import type { ScheduledSession } from '../core/types';
 import { fmtRange } from './ui';
@@ -15,7 +15,7 @@ import { fmtRange } from './ui';
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 export function DayMarking({ date, onSaved }: { date: string; onSaved?: () => void }) {
-  const { data, markSession, draft, setDraft, clearDraft } = useApp();
+  const { data, reload, draft, setDraft, clearDraft } = useApp();
   const [partialVals, setPartialVals] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -60,20 +60,19 @@ export function DayMarking({ date, onSaved }: { date: string; onSaved?: () => vo
         )) return;
     setBusy(true);
     try {
-      for (const s of toSave) {
-        const d = draftFor(s)!;
-        await markSession({
-          date,
-          subjectId: s.subjectId,
-          subjectNameSnapshot: s.subjectName,
-          startMin: s.startMin,
-          endMin: s.endMin,
-          durationMinutes: s.durationMinutes,
-          attendedMinutes: clamp(d.attendedMinutes, 0, s.durationMinutes),
-          status: d.status,
-          cancelled: false,
-        }, s.record?.id);
-      }
+      await db.transaction('rw', db.records, async () => {
+        for (const s of toSave) {
+          const d = draftFor(s)!;
+          await saveRecord(data.profile.id,{
+            id:s.record?.id, profileId:data.profile.id, date,
+            subjectId:s.subjectId, subjectNameSnapshot:s.subjectName,
+            startMin:s.startMin, endMin:s.endMin, durationMinutes:s.durationMinutes,
+            attendedMinutes:clamp(d.attendedMinutes,0,s.durationMinutes),
+            status:d.status, cancelled:false,
+          });
+        }
+      });
+      await reload();
       setPartialVals({});
       clearDraft(date);
       setMsg(`Saved ${toSave.length} session(s). Edits are recorded in the audit trail.`);

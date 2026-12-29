@@ -117,7 +117,7 @@ export function Onboarding() {
         <img className="logo" src="./favicon.svg" alt="" />
         <div>
           <h1>AttendWise</h1>
-          <div className="sub">Your attendance, understood — everything stays on this device.</div>
+          <div className="sub">Track classes privately. Plan the rest of your semester.</div>
         </div>
       </header>
 
@@ -288,8 +288,7 @@ export function Onboarding() {
             </button>}
       </div>
       <p className="hint mt">
-        AttendWise works fully offline. No account, no cloud, no tracking — your data lives in this
-        browser only. Export a backup anytime from Settings.
+        Core tracking is offline. Export your records from Profile. <a href="./privacy.html" target="_blank" rel="noreferrer">Privacy policy</a>
       </p>
       </>}
     </div>

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useApp } from '../state';
 import { toCalendarConfig } from '../core/db';
 import { todayISO, upcomingSessions } from '../core/calendar';
+import { forecastSlots } from '../core/planner';
 import { computeTotals, policyForSubject, recoveryPlan, unitLabel } from '../core/engine';
 import type { Subject, SubjectPolicyOverride, SubjectType, UnitMode } from '../core/types';
 import { Ring, StatusBadge, Modal, Empty, fmtRange } from '../components/ui';
@@ -255,7 +256,7 @@ export function SubjectDetail({ id }: { id: string }) {
   const totals = computeTotals(recs, eff);
   const level = statusFor(totals.percent, eff);
   const cfg = toCalendarConfig(data);
-  const upcoming = upcomingSessions(cfg, data.records, todayISO(), 90).filter((s) => s.subjectId === id);
+  const upcoming = forecastSlots(data).filter((s) => s.subjectId === id);
   const plan = recoveryPlan(totals, upcoming, eff);
   const u = unitLabel(eff);
 
@@ -277,7 +278,7 @@ export function SubjectDetail({ id }: { id: string }) {
 
       <div className="card">
         <div className="ring-wrap">
-          <Ring percent={totals.percent} size={96} />
+          <Ring percent={totals.percent} size={96} color={level==='safe'?'var(--green)':level==='warning'?'var(--amber)':'var(--red)'} />
           <div style={{ flex: 1 }}>
             <StatusBadge level={level} />
             {subject.policyOverride && Object.keys(subject.policyOverride).length > 0 && (
@@ -292,8 +293,8 @@ export function SubjectDetail({ id }: { id: string }) {
             </p>
             {totals.percent !== null && plan.unitsNeeded > 0 && (
               <p className="small warning" style={{ margin: '4px 0 0' }}>
-                Attend the next {plan.sessionsNeeded.length} session(s) to reach {eff.minPercent}%
-                {plan.achievable ? '.' : ' — not achievable within scheduled sessions.'}
+                {plan.achievable ? 'Attend the next '+plan.sessionsNeeded.length+' to reach '+eff.minPercent+'%.' :
+                  'Not achievable within the upcoming schedule.'}
               </p>
             )}
           </div>

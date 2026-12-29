@@ -213,6 +213,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     deleteProfile: async () => {
       const d = requireData();
       await deleteProfileCascade(d.profile.id);
+      localStorage.removeItem('attendwise.drafts.'+d.profile.id);
+      localStorage.removeItem('attendwise.group.'+d.profile.id);
       setActiveProfileId(null);
       await reload();
     },

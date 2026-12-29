@@ -1,6 +1,6 @@
 /**
  * In-app onboarding tour (v0.2 polish). Shown automatically to first-time
- * users; restartable from Settings. Purely local — no analytics of any kind.
+ * users; restartable from Profile. Purely local — no analytics of any kind.
  */
 import { useEffect, useState } from 'react';
 
@@ -9,23 +9,23 @@ const TOUR_KEY = 'attendwise.tourDone';
 const STEPS: { title: string; body: string }[] = [
   {
     title: 'Welcome to AttendWise 👋',
-    body: 'Your personal attendance tracker. Everything lives on this device — no account, no cloud, no tracking. Ever.',
+    body: 'Your personal attendance tracker. Core tracking works on this device without an account. Sharing and connected tools are optional.',
   },
   {
     title: 'Mark attendance in seconds',
-    body: 'The Home screen shows today’s sessions. Tap ✓ Present / ✗ Absent (or ◐ Partial with a quick slider), then press Save. Unmarked sessions stay “pending” — never counted against you.',
+    body: 'The Home screen shows today’s sessions. Use Present or Absent to save instantly, or open Attendance for partial marks and corrections. Unmarked sessions stay “pending” — never counted against you.',
   },
   {
     title: 'See where you stand',
-    body: 'The ring on Home shows your overall percentage. Insights adds subject-wise breakdowns, a recovery plan and what-if projections. All thresholds are yours to configure in Settings.',
+    body: 'The ring on Home shows your overall percentage. Insights adds subject-wise breakdowns, a recovery plan and what-if projections. All thresholds are yours to configure in Profile.',
   },
   {
     title: 'Plan around your week',
-    body: 'The week strip on Home lets you swipe between weeks and mark past days you forgot. The Calendar page manages holidays, exams and cancellations.',
+    body: 'The week strip on Home lets you swipe between weeks and mark past days you forgot. Attendance manages holidays, exams and cancellations.',
   },
   {
     title: 'Back up & make it yours',
-    body: 'Settings → Data exports a plain JSON backup you control. Restore it any time, switch themes, and enable optional reminders. That’s it — you’re ready!',
+    body: 'Profile → Data exports a plain JSON backup you control. Restore it any time, switch themes, and enable optional reminders. That’s it — you’re ready!',
   },
 ];
 
@@ -33,7 +33,7 @@ export function isTourDone(): boolean {
   try { return localStorage.getItem(TOUR_KEY) === '1'; } catch { return true; }
 }
 
-/** Restartable from Settings: fires an app-level event that App listens for. */
+/** Restartable from Profile: fires an app-level event that App listens for. */
 export function startTour(): void {
   window.dispatchEvent(new Event('attendwise:tour-restart'));
 }

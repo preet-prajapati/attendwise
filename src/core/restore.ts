@@ -26,7 +26,7 @@ export function remapBackup(b: BackupFile) {
   const { id: _oldKey, ...policy } = b.policy as BackupFile['policy'] & { id?: number };
   return {
     profile: { ...b.profile, id: profileId, createdAt: new Date().toISOString() },
-    policy: { ...policy, profileId }, config: { ...b.config, profileId }, subjects,
+    policy: { ...policy, profileId }, config: { ...b.config, profileId, notificationsEnabled:false }, subjects,
     timetable: b.timetable.map(t => ({ ...copy(t), subjectId: ref(t.subjectId) })),
     events: b.events.map(copy),
     cancellations: b.cancellations.map(c => ({ ...copy(c), subjectId: c.subjectId ? ref(c.subjectId) : undefined })),

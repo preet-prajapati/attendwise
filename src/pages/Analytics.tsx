@@ -2,6 +2,7 @@
  * Analytics (spec §8.4): trends, subject comparison, distribution, projections.
  * All charts come from the shared, dependency-free chart components.
  */
+import { forecastSlots } from '../core/planner';
 import { LeavePlanner } from '../components/LeavePlanner';
 import { useState } from 'react';
 import { useApp, useDerived } from '../state';
@@ -62,7 +63,7 @@ export function Analytics() {
   const elig = computeEligibility(subjectTotals, totals, rule, policy);
 
   const cfg = toCalendarConfig(data);
-  const upcoming = upcomingSessions(cfg, data.records, todayISO(), 90);
+  const upcoming = forecastSlots(data);
   const attendAll = projectAttendance(totals, upcoming, policy, 'attend_all');
   const missOne = projectAttendance(totals, upcoming, policy, 'miss_first_n', 1);
   const missTwo = projectAttendance(totals, upcoming, policy, 'miss_first_n', 2);

@@ -54,7 +54,7 @@ export function Settings() {
   const cfg = data.config;
 
   const saveProfile = async () => {
-    await db.profiles.update(data.profile.id, profile);
+    await db.profiles.update(data.profile.id, {...profile,name:profile.name.trim() || 'Student'});
     await reload();
     setMsg('Profile saved.');
   };
@@ -277,6 +277,7 @@ export function Settings() {
 
       <div className="card">
         <h2>Help</h2>
+        <p><a href="./privacy.html" target="_blank" rel="noreferrer">Privacy policy</a></p>
         <button className="btn" onClick={() => startTour()}>▶ Show the app tour again</button>
         <p className="hint" style={{ marginTop: 8 }}>
           Replays the 5-step introduction for first-time users. Nothing is sent anywhere.
@@ -300,6 +301,10 @@ export function Settings() {
           plain JSON file you control — restoring it creates a new profile.</p>
       </div>
 
+      <div className="card">
+        <h2>New semester</h2>
+        <button className="btn" onClick={()=>{location.hash='#/';switchProfile('');}}>Create another profile</button>
+      </div>
       {profiles.length > 1 && (
         <div className="card">
           <h2>Profiles</h2>

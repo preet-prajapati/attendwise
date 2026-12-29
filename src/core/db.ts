@@ -177,6 +177,9 @@ export async function saveRecord(
       .equals([profileId, input.date, input.subjectId])
       .filter((r) => r.startMin === input.startMin)
       .first();
+  if (input.id && (!existing || existing.profileId!==profileId || existing.date!==input.date ||
+      existing.subjectId!==input.subjectId || existing.startMin!==input.startMin))
+    throw Error('This class changed. Reload and review before saving.');
   const now = new Date().toISOString();
   if (existing) {
     const audit = [...existing.audit, { at: now, from: existing.status, to: input.status }];

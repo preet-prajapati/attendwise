@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { forecastSlots,horizon } from '../core/planner';
 import { useApp, useDerived } from '../state';
 import { expandDaySchedules, todayISO, upcomingSessions } from '../core/calendar';
 import { recoveryPlan, sessionWeight, statusFor } from '../core/engine';
@@ -26,7 +27,7 @@ export function Home() {
   const today = todayISO();
   const day = expandDaySchedules(calendar,data.records,today,today)[0];
   const pending = day.sessions.filter(s => completed(s,now) && !draft[today]?.[s.id]);
-  const upcoming = upcomingSessions(calendar,data.records,today,90).filter(s => !completed(s,now));
+  const upcoming = forecastSlots(data,today,now);
   const risk = subjectTotals.filter(t => t.percent !== null && statusFor(t.percent,t.effectivePolicy!) !== 'safe');
   const subjects = [...subjectTotals].sort((a,b) => (a.percent ?? 101) - (b.percent ?? 101));
   const streak = computeStreaks(data.records,today);
@@ -95,7 +96,7 @@ export function Home() {
           <b className={level}>{t.percent === null ? '—' : t.percent.toFixed(1)+'%'}</b>
         </a>;
       })}
-      <p className="hint">Based on confirmed marks and the next 90 days of classes. Pending classes can change your result.</p>
+      <p className="hint">Based on confirmed marks and the schedule through {horizon(data)}. Pending classes can change your result.</p>
     </section>
     <WeekAtGlance />
     <p className="hint">Current streak · {streak.current} days · Best {streak.longest} days</p>
