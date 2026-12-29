@@ -7,7 +7,7 @@ import { maybeNotifyToday, maybeWeeklySummary } from './core/notifications';
 import { Tour, isTourDone } from './components/Tour';
 import { Onboarding } from './pages/Onboarding';
 import { Home } from './pages/Home';
-import { Subjects } from './pages/Subjects';
+import { Subjects, SubjectDetail } from './pages/Subjects';
 import { Timetable } from './pages/Timetable';
 import { CalendarPage } from './pages/CalendarPage';
 import { History } from './pages/History';
@@ -37,11 +37,11 @@ function parseRoute(hash: string): Route {
 }
 
 const NAV: { route: Route; href: string; icon: string; label: string }[] = [
-  { route: { page: 'home' }, href: '#/', icon: '⌂', label: 'Home' },
-  { route: { page: 'calendar' }, href: '#/calendar', icon: '✓', label: 'Mark' },
-  { route: { page: 'subjects' }, href: '#/subjects', icon: '☰', label: 'Subjects' },
-  { route: { page: 'analytics' }, href: '#/analytics', icon: '◔', label: 'Insights' },
-  { route: { page: 'settings' }, href: '#/settings', icon: '⚙', label: 'Settings' },
+  { route: { page: 'home' }, href: '#/', icon: 'M3 10L12 3L21 10V21H15V14H9V21H3Z', label: 'Home' },
+  { route: { page: 'timetable' }, href: '#/timetable', icon: 'M3 5H21V21H3ZM7 3V7M17 3V7M3 10H21M8 14H10M14 14H16M8 17H10', label: 'Schedule' },
+  { route: { page: 'calendar' }, href: '#/calendar', icon: 'M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M8 12L11 15L16 9', label: 'Attendance' },
+  { route: { page: 'analytics' }, href: '#/analytics', icon: 'M4 20H21M6 16V11M12 16V4M18 16V8', label: 'Insights' },
+  { route: { page: 'settings' }, href: '#/settings', icon: 'M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7M4 21V19C4 12 20 12 20 19V21Z', label: 'Profile' },
 ];
 
 function ProfilePicker() {
@@ -68,7 +68,7 @@ export default function App() {
   const [route, setRoute] = useState<Route>(() => parseRoute(window.location.hash));
 
   useEffect(() => {
-    const onHash = () => setRoute(parseRoute(window.location.hash));
+    const onHash = () => { setRoute(parseRoute(window.location.hash)); window.scrollTo(0,0); };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
@@ -82,7 +82,7 @@ export default function App() {
   const [tourOpen, setTourOpen] = useState(false);
   useEffect(() => {
     if (!data) return;
-    if (!isTourDone()) setTourOpen(true);
+    // Help is available on demand in Profile.
     const restart = () => setTourOpen(true);
     window.addEventListener('attendwise:tour-restart', restart);
     return () => window.removeEventListener('attendwise:tour-restart', restart);
@@ -116,7 +116,7 @@ export default function App() {
   const page = (() => {
     switch (route.page) {
       case 'subjects': return <Subjects />;
-      case 'subject': return <Subjects />; // detail is a modal within the list page
+      case 'subject': return <SubjectDetail key={route.param} id={route.param!} />;
       case 'timetable': return <Timetable />;
       case 'calendar': return <CalendarPage />;
       case 'history': return <History />;
@@ -131,28 +131,29 @@ export default function App() {
   return (
     <div className="app-shell">
       <header className="app-header">
-        <img className="logo" src="/favicon.svg" alt="" />
+        <img className="logo" src="./favicon.svg" alt="" />
         <div>
           <h1>AttendWise</h1>
           <div className="sub">{data.profile.name}{data.profile.college ? ` · ${data.profile.college}` : ''}</div>
         </div>
         <div className="header-spacer" />
-        <a className="btn small" href="#/assistant">✦ Ask</a>
-        <a className="btn small" href="#/timetable">Timetable</a>
-        <a className="btn small" href="#/history">History</a>
+        <a className="btn small" href="#/assistant">Ask</a>
+        <a className="btn small" href="#/subjects">Subjects</a>
       </header>
 
-      <main style={{ flex: 1 }}>{page}</main>
+      <main key={data.profile.id} style={{ flex: 1 }}>{page}</main>
 
       {tourOpen && <Tour onClose={() => setTourOpen(false)} />}
 
       <nav className="bottom-nav" aria-label="Main navigation">
         {NAV.map((n) => {
           const active = n.route.page === route.page ||
-            (route.page === 'subject' && n.route.page === 'subjects');
+            (['subjects','subject'].includes(route.page) && n.route.page === 'timetable') ||
+            (route.page === 'history' && n.route.page === 'calendar') ||
+            (route.page === 'whatif' && n.route.page === 'analytics');
           return (
             <a key={n.href} href={n.href} className={active ? 'active' : ''} aria-current={active ? 'page' : undefined}>
-              <span aria-hidden="true">{n.icon}</span>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={n.icon}/></svg>
               <span>{n.label}</span>
             </a>
           );

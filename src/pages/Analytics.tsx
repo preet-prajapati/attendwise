@@ -48,9 +48,9 @@ export function Analytics() {
 
   // Status distribution
   const statusCounts = {
-    present: data.records.filter((r) => r.status === 'present').length,
-    absent: data.records.filter((r) => r.status === 'absent').length,
-    partial: data.records.filter((r) => r.status === 'partial').length,
+    present: data.records.filter((r) => !r.cancelled && r.status === 'present').length,
+    absent: data.records.filter((r) => !r.cancelled && r.status === 'absent').length,
+    partial: data.records.filter((r) => !r.cancelled && r.status === 'partial').length,
   };
   const statusTotal = statusCounts.present + statusCounts.absent + statusCounts.partial || 1;
 
@@ -68,7 +68,7 @@ export function Analytics() {
   return (
     <>
       <div className="card">
-        <h2>Attendance distribution</h2>
+        <div className="flex-between"><h2>Attendance distribution</h2><a href="#/whatif">Simulate classes</a></div>
         <div className="stat-grid">
           <Stat value={statusCounts.present} label={`Present (${Math.round((statusCounts.present / statusTotal) * 100)}%)`} color="var(--green)" />
           <Stat value={statusCounts.absent} label={`Absent (${Math.round((statusCounts.absent / statusTotal) * 100)}%)`} color="var(--red)" />

@@ -20,6 +20,7 @@ interface QuickSubject { name: string; type: SubjectType; duration: number; }
 
 export function Onboarding() {
   const { reload, switchProfile, profiles } = useApp();
+  const [manual, setManual] = useState(false);
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -44,7 +45,6 @@ export function Onboarding() {
 
   const next = () => {
     setError(null);
-    if (step === 0 && !p.name.trim()) { setError('Please enter your name.'); return; }
     if (step === 1) {
       const mn = Number(rules.minPercent), wn = Number(rules.warningPercent), dn = Number(rules.defaulterPercent);
       if ([mn, wn, dn].some((v) => Number.isNaN(v) || v < 0 || v > 100)) { setError('Percentages must be between 0 and 100.'); return; }
@@ -64,12 +64,13 @@ export function Onboarding() {
     setError(null);
   };
 
-  const finish = async () => {
+  const finish = async (destination = '#/') => {
+    if (busy) return;
     setBusy(true);
     setError(null);
     try {
       const profile = await createProfile(
-        { ...p, name: p.name.trim() },
+        { ...p, name: p.name.trim() || 'Student' },
         {
           policy: {
             unitMode: rules.unitMode,
@@ -102,7 +103,7 @@ export function Onboarding() {
         });
       }
       setActiveProfileId(profile.id);
-      window.location.hash = '#/';
+      window.location.hash = destination;
       await reload();
     } catch (e) {
       setError('Could not create profile: ' + (e as Error).message);
@@ -113,7 +114,7 @@ export function Onboarding() {
   return (
     <div className="app-shell" style={{ maxWidth: 560 }}>
       <header className="app-header">
-        <img className="logo" src="/favicon.svg" alt="" />
+        <img className="logo" src="./favicon.svg" alt="" />
         <div>
           <h1>AttendWise</h1>
           <div className="sub">Your attendance, understood — everything stays on this device.</div>
@@ -134,6 +135,25 @@ export function Onboarding() {
         </div>
       )}
 
+      {!manual ? <div className="card welcome">
+        <span className="eyebrow">Set up your semester</span>
+        <h1>Start with your timetable.</h1>
+        <p>Import a photo or spreadsheet, or add classes by hand. No sign-in needed.</p>
+        <label className="field"><span>Attendance target</span>
+          <select value={rules.minPercent} onChange={e => setRules({...rules,minPercent:e.target.value, warningPercent:e.target.value})}>
+            {[65,70,75,80,85,90,95,100].map(n => <option key={n} value={n}>{n}%</option>)}
+          </select>
+        </label>
+        <label className="field"><span>How does your college count attendance?</span>
+          <select value={rules.unitMode} onChange={e => setRules({...rules,unitMode:e.target.value as UnitMode})}>
+            <option value="hours">By duration</option><option value="sessions">By class</option>
+          </select>
+        </label>
+        <p className="hint">Monday to Friday by default. You can adjust this in Profile.</p>
+        <button className="btn primary" disabled={busy} onClick={() => void finish('#/timetable')}>Set up schedule →</button>
+        <button className="btn" disabled={busy} onClick={() => setManual(true)}>Customize setup</button>
+        {error && <p role="alert">{error}</p>}
+      </div> : <>
       <div className="steps" aria-hidden="true">
         {STEPS.map((s, i) => (
           <div key={s} className={'step-dot' + (i <= step ? ' active' : '')} title={s} />
@@ -144,7 +164,7 @@ export function Onboarding() {
       {step === 0 && (
         <div className="card">
           <div className="form-grid">
-            <label className="field"><span>Full name *</span>
+            <label className="field"><span>Name (optional)</span>
               <input value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} autoComplete="name" /></label>
             <label className="field"><span>College</span>
               <input value={p.college} onChange={(e) => setP({ ...p, college: e.target.value })} /></label>
@@ -271,6 +291,7 @@ export function Onboarding() {
         AttendWise works fully offline. No account, no cloud, no tracking — your data lives in this
         browser only. Export a backup anytime from Settings.
       </p>
+      </>
     </div>
   );
 }

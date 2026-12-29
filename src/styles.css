@@ -304,3 +304,56 @@ button.chip:disabled { opacity: 0.5; cursor: not-allowed; }
 .seg-btn.present.on { background: var(--green-soft); color: var(--green); }
 .seg-btn.partial.on { background: var(--amber-soft); color: var(--amber); }
 .seg-btn.absent.on  { background: var(--red-soft);   color: var(--red); }
+
+/* AttendWise 2 · compact agenda and adaptive navigation */
+:root { --radius: 20px; --shadow: 0 4px 18px #19234908; }
+:root:not([data-theme=dark]) {
+  --primary:#2355ce; --bg:#f3f6fb; --text:#142645; --green:#087453;
+  --red:#bf2d42; --amber:#995000; --border:#dce4f1;
+}
+.app-shell { padding-top:max(12px,env(safe-area-inset-top)); padding-bottom:calc(100px + env(safe-area-inset-bottom)); }
+.app-shell a { text-decoration:none; font-weight:650; }
+.app-header { gap:8px; }
+.app-header .sub { max-width:36vw; text-overflow:ellipsis; white-space:nowrap; overflow:hidden; }
+.app-header h1 { letter-spacing:-.05em; }
+.app-header .btn { font-size:13px; padding:6px 9px; }
+.card { padding:clamp(15px,3vw,23px); }
+.card h2 { letter-spacing:-.025em; font-size:1.09rem; }
+.flex-between { flex-wrap:wrap; gap:8px; }
+.flex-between h2 { margin:0; }
+.btn, .mark-btn, .seg-btn, .btn.small { min-height:44px; border-radius:13px; }
+.btn.primary { background:#2053c9; border-color:transparent; }
+button:active { transform:scale(.98); }
+:focus-visible { outline:3px solid var(--primary); outline-offset:3px; }
+.overview {
+  background:radial-gradient(ellipse at top right,#2766aa,transparent 72%),#112b57;
+  color:white; display:flex; align-items:center; justify-content:space-between;
+  --text:white; --text-2:#d4e6ff; --grey-soft:#ffffff25;
+  padding:clamp(17px,4vw,30px); border-radius:24px; margin-bottom:16px; gap:12px;
+}
+.overview h1, .welcome h1 { font-size:clamp(1.32rem,4vw,2rem); margin:10px 0; letter-spacing:-.045em; }
+.overview a { display:inline-block; color:#9ef4e0; margin-top:14px; }
+.overview svg { flex-shrink:0; max-width:38%; }
+.eyebrow { font-size:.73rem; text-transform:uppercase; letter-spacing:.09em; font-weight:700; }
+.welcome { margin-top:6vh; padding:clamp(20px,5vw,36px); }
+.welcome .eyebrow { color:var(--primary); }
+.welcome .btn { width:100%; margin-top:10px; }
+.lesson { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between;
+  gap:10px; padding:15px 0; border-bottom:1px solid var(--border); color:var(--text); overflow-wrap:anywhere; }
+.lesson:last-child { border:none; }
+.actions { display:flex; flex-wrap:wrap; gap:6px; }
+.actions .present { color:var(--green); background:var(--green-soft); border:none; }
+.actions .absent { color:var(--red); background:var(--red-soft); border:none; }
+.bottom-nav { position:fixed; top:auto; bottom:0; margin:0 auto; max-width:860px;
+  border:1px solid var(--border); border-radius:20px 20px 0 0; box-shadow:0 -6px 32px #19335c0a;
+  padding:8px 4px calc(8px + env(safe-area-inset-bottom)); }
+.bottom-nav a { min-width:0; flex:1; padding:6px 1px; font-size:clamp(10px,2.8vw,13px); gap:4px; border-radius:14px; }
+@media(max-width:550px) {
+  .modal-backdrop { align-items:flex-end; padding:0; }
+  .modal { border-radius:24px 24px 0 0; padding-bottom:calc(22px + env(safe-area-inset-bottom)); }
+  .mark-toggle { flex-wrap:wrap; }
+  .app-header .logo { width:26px; height:26px; }
+  .app-header .btn { padding:5px; }
+  .actions .btn, .actions .mark-btn { padding:7px 9px; }
+}
+@media(prefers-reduced-motion:reduce){ *, *::before,*::after { animation:none !important; transition:none !important; } }

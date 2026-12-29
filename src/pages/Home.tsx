@@ -1,229 +1,103 @@
-/**
- * Main dashboard (spec §8.1): overall %, status, today's timetable & marking,
- * subject summary, recovery info, projections and warnings.
- */
+import { useEffect, useState } from 'react';
 import { useApp, useDerived } from '../state';
-import { toCalendarConfig } from '../core/db';
-import {
-  todayISO, upcomingSessions, expandDaySchedules,
-} from '../core/calendar';
-import {
-  recoveryPlan, projectAttendance, unitLabel, shortfallPoints,
-} from '../core/engine';
-import { Ring, StatusBadge, Empty } from '../components/ui';
-import { DayMarking } from '../components/DayMarking';
+import { expandDaySchedules, todayISO, upcomingSessions } from '../core/calendar';
+import { recoveryPlan, sessionWeight, statusFor } from '../core/engine';
+import { completed, quickMark, undoQuickMark } from '../core/quick';
+import type { AttendanceRecord, ScheduledSession } from '../core/types';
+import { Ring, fmtRange } from '../components/ui';
 import { WeekAtGlance } from '../components/WeekAtGlance';
-import { buildNudges, computeStreaks } from '../core/streaks';
-
-function fmtUnits(u: number, mode: string): string {
-  if (mode === 'hours') return `${+u.toFixed(2)} h`;
-  if (mode === 'periods') return `${+u.toFixed(1)} periods`;
-  return `${+u.toFixed(1)} sessions`;
-}
+import { computeStreaks } from '../core/streaks';
 
 export function Home() {
-  const { data } = useApp();
+  const { calendar, reload, draft, addCancellation } = useApp();
   const d = useDerived();
-  if (!data || !d) return null;
-  const { totals, status, subjectTotals } = d;
-  const policy = data.policy;
+  const [now,setNow] = useState(() => new Date());
+  const [busy,setBusy] = useState(false);
+  const [last,setLast] = useState<AttendanceRecord[]>([]);
+  const [message,setMessage] = useState('');
+  useEffect(() => {
+    const refresh = () => setNow(new Date());
+    const id = setInterval(refresh,30000);
+    window.addEventListener('focus',refresh);
+    return () => { clearInterval(id); window.removeEventListener('focus',refresh); };
+  },[]);
+  if (!d || !calendar) return null;
+  const { data, totals, status, subjectTotals } = d;
   const today = todayISO();
-
-  const cfg = toCalendarConfig(data);
-  const upcoming = upcomingSessions(cfg, data.records, today, 90);
-  const plan = recoveryPlan(totals, upcoming, policy);
-  const attendAll = projectAttendance(totals, upcoming, policy, 'attend_all');
-  const missTwo = projectAttendance(totals, upcoming, policy, 'miss_first_n', 2);
-  const shortfall = shortfallPoints(totals.percent, policy);
-
-  const todayCount = expandDaySchedules(cfg, data.records, today, today)[0]?.sessions.length ?? 0;
-
-  // v0.3: streaks & gentle nudges — computed locally, nothing stored or sent.
-  const streak = computeStreaks(data.records, today);
-  const unmarkedToday = expandDaySchedules(cfg, data.records, today, today)[0]
-    ?.sessions.some(s => !s.cancelled && (!s.record || s.record.status === 'unmarked')) === true;
-  const nudges = buildNudges(streak, subjectTotals, policy, today, unmarkedToday);
-  const showStreak = streak.current > 0 || streak.longest > 0 || nudges.length > 0;
-
-  return (
-    <>
-      {/* Overall */}
-      <div className="card">
-        <div className="ring-wrap">
-          <Ring percent={totals.percent} size={110} label="overall" />
-          <div style={{ flex: 1, minWidth: 180 }}>
-            <div className="flex-between">
-              <h2 style={{ margin: 0 }}>Overall attendance</h2>
-              <StatusBadge level={status} />
-            </div>
-            <p className="small muted" style={{ marginTop: 6 }}>
-              {totals.percent === null
-                ? 'No attendance recorded yet — mark today’s sessions below.'
-                : `${fmtUnits(totals.attendedUnits, policy.unitMode)} attended of ${fmtUnits(totals.conductedUnits, policy.unitMode)} conducted`}
-            </p>
-            {totals.percent !== null && shortfall > 0 && (
-              <p className="small warning" style={{ margin: '4px 0 0' }}>
-                {shortfall.toFixed(1)} points below your {policy.minPercent}% requirement.
-              </p>
-            )}
-          </div>
-        </div>
-        <div className="stat-grid mt">
-          <div className="stat"><div className="value">{fmtUnits(totals.attendedUnits, policy.unitMode)}</div><div className="label">Attended</div></div>
-          <div className="stat"><div className="value">{fmtUnits(totals.conductedUnits, policy.unitMode)}</div><div className="label">Conducted</div></div>
-          <div className="stat"><div className="value">{totals.absences}</div><div className="label">Absences</div></div>
-          <div className="stat"><div className="value">{todayCount}</div><div className="label">Sessions today</div></div>
-        </div>
+  const day = expandDaySchedules(calendar,data.records,today,today)[0];
+  const pending = day.sessions.filter(s => completed(s,now) && !draft[today]?.[s.id]);
+  const upcoming = upcomingSessions(calendar,data.records,today,90).filter(s => !completed(s,now));
+  const risk = subjectTotals.filter(t => t.percent !== null && statusFor(t.percent,t.effectivePolicy!) !== 'safe');
+  const subjects = [...subjectTotals].sort((a,b) => (a.percent ?? 101) - (b.percent ?? 101));
+  const streak = computeStreaks(data.records,today);
+  async function act(fn: () => Promise<void>) {
+    setBusy(true);
+    setMessage('');
+    try { await fn(); await reload(); }
+    catch (e) { setMessage((e as Error).message); }
+    finally { setBusy(false); }
+  }
+  const mark = (rows: ScheduledSession[], value: 'present'|'absent') => act(async () => {
+    const saved = await quickMark(data.profile.id,rows,value);
+    setLast(saved);
+    setMessage(saved.length ? saved.length + ' marked ' + value : 'Already updated. Check Attendance.');
+    if (saved.length) navigator.vibrate?.(12);
+  });
+  return <>
+    <section className="overview">
+      <div>
+        <div className="eyebrow">{now.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})}</div>
+        <h1>{!totals.sessionsMarked ? 'Your first class awaits' : risk.length ?
+          risk.length + (risk.length === 1 ? ' subject needs attention' : ' subjects need attention') : 'On track so far'}</h1>
+        <div>Target {data.policy.minPercent}% · {totals.sessionsMarked} recorded</div>
+        <a href="#/whatif">Plan ahead →</a>
       </div>
-
-      {/* Warnings */}
-      {status === 'defaulter' && (
-        <div className="notice danger" role="alert">
-          Below your defaulter threshold ({policy.defaulterPercent}%). Use the recovery plan below —
-          informational guidance, not an official college decision.
-        </div>
-      )}
-      {status === 'warning' && (
-        <div className="notice warn" role="alert">
-          You are in the warning / undertaking band (below {policy.minPercent}%). Attending the next
-          few sessions should recover it.
-        </div>
-      )}
-
-      {/* Streaks & nudges (v0.3) — hidden entirely for brand-new users */}
-      {showStreak && (
-        <div className="card">
-          <div className="flex-between">
-            <h2 style={{ margin: 0 }}>Streak & nudges</h2>
-            <span className="small muted">🌙 local only</span>
-          </div>
-          <div className="stat-grid mt">
-            <div className="stat">
-              <div className="value">🔥 {streak.current}</div>
-              <div className="label">Clean day{streak.current === 1 ? '' : 's'} running</div>
-            </div>
-            <div className="stat">
-              <div className="value">🏆 {streak.longest}</div>
-              <div className="label">Best run</div>
-            </div>
-          </div>
-          {nudges.length > 0 && (
-            <ul className="small" style={{ margin: '10px 0 0', paddingLeft: 18, listStyle: 'none' }}>
-              {nudges.map((nu) => (
-                <li key={nu.id} style={{ margin: '4px 0' }}>{nu.icon} {nu.text}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-
-      {/* Today */}
-      <DayMarking date={today} />
-
-      {/* Recovery */}
-      <div className="card">
-        <div className="flex-between">
-          <h2 style={{ margin: 0 }}>Recovery plan</h2>
-          <a className="small" href="#/analytics">Analytics →</a>
-        </div>
-        {totals.percent === null ? (
-          <Empty text="Record some attendance first and a recovery plan will appear here." />
-        ) : plan.unitsNeeded === 0 ? (
-          <p className="safe small" style={{ margin: '8px 0 0' }}>
-            ✓ You are at or above your {policy.minPercent}% requirement. Keep it up!
-          </p>
-        ) : (
-          <>
-            {plan.achievable && <p style={{ margin: '8px 0' }}>
-              Attend the next <strong>{plan.sessionsNeeded.length}</strong> of your next{' '}
-              {plan.sessionsAvailable} scheduled session(s)
-              {' '}({fmtUnits(plan.unitsNeeded, policy.unitMode)} — {unitLabel(policy)})
-              {' '}to reach <strong>{policy.minPercent}%</strong>.
-            </p>}
-            {!plan.achievable && (
-              <div className="notice danger">
-                Not achievable within the next {plan.sessionsAvailable} scheduled sessions — even
-                attending every one of them would leave you below {policy.minPercent}%.
-                Check remaining-semester sessions in your timetable.
-              </div>
-            )}
-            {plan.percentIfMissNext !== null && totals.percent !== null && (
-              <p className="small muted">
-                If you miss just the very next session: {plan.percentIfMissNext.toFixed(1)}%
-                {' '}(currently {totals.percent.toFixed(1)}%).
-              </p>
-            )}
-            {plan.sessionsNeeded.length > 0 && upcoming.length > 0 && (
-              <div className="table-wrap mt">
-                <table className="data">
-                  <thead><tr><th>Date</th><th>Subject</th><th>Time</th></tr></thead>
-                  <tbody>
-                    {upcoming.slice(0, Math.min(plan.sessionsNeeded.length, 8)).map((s) => (
-                      <tr key={`${s.date}-${s.subjectName}-${s.startMin}`}>
-                        <td>{s.date}</td><td>{s.subjectName}</td>
-                        <td>{Math.round(s.durationMinutes / 6) / 10} h</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {plan.sessionsNeeded.length > 8 && (
-                  <p className="hint">+ {plan.sessionsNeeded.length - 8} more…</p>
-                )}
-              </div>
-            )}
-          </>
-        )}
-      </div>
-
-      {/* Projections */}
-      <div className="card">
-        <h2>What-if projections <span className="badge info">informational</span></h2>
-        <p className="hint">These are simulations only — no attendance is recorded.</p>
-        <div className="stat-grid">
-          <div className="stat">
-            <div className="value safe">{attendAll.percent === null ? '—' : `${attendAll.percent.toFixed(1)}%`}</div>
-            <div className="label">If I attend all upcoming sessions</div>
-          </div>
-          <div className="stat">
-            <div className="value warning">{missTwo.percent === null ? '—' : `${missTwo.percent.toFixed(1)}%`}</div>
-            <div className="label">If I miss the next 2 sessions</div>
-          </div>
-        </div>
-      </div>
-
-      {/* Subjects */}
-      <div className="card">
-        <div className="flex-between">
-          <h2 style={{ margin: 0 }}>Subject-wise</h2>
-          <a className="small" href="#/subjects">All subjects →</a>
-        </div>
-        {subjectTotals.length === 0 ? (
-          <Empty text="No attendance recorded yet." />
-        ) : (
-          <div className="table-wrap">
-            <table className="data">
-              <thead><tr><th>Subject</th><th>Attended</th><th>Conducted</th><th>%</th></tr></thead>
-              <tbody>
-                {subjectTotals.slice(0, 6).map((s) => (
-                  <tr key={s.subjectId}>
-                    <td><a href={`#/subjects/${s.subjectId}`}>{s.subjectName}</a></td>
-                    <td>{fmtUnits(s.attendedUnits, policy.unitMode)}</td>
-                    <td>{fmtUnits(s.conductedUnits, policy.unitMode)}</td>
-                    <td className={s.percent === null ? 'muted'
-                      : s.percent >= policy.minPercent ? 'safe'
-                      : s.percent >= policy.defaulterPercent ? 'warning' : 'defaulter'}>
-                      {s.percent === null ? '—' : `${s.percent.toFixed(1)}%`}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* Week at a glance (v0.2): swipeable week strip + inline marking */}
-      <WeekAtGlance />
-    </>
-  );
+      <Ring percent={totals.percent} size={106} label="overall" color={status === 'safe' ? '#6af3ce' : '#ffd390'}/>
+    </section>
+    <section className="card">
+      <div className="flex-between"><h2>Today</h2><a href="#/calendar">Edit attendance</a></div>
+      {!day.sessions.length && <p>{day.holidayReason || 'No classes scheduled.'} <a href="#/timetable">Open schedule</a></p>}
+      {day.sessions.map(s => <div className="lesson" key={s.id}>
+        <div><strong>{s.subjectName}</strong><div className="muted small">{fmtRange(s.startMin,s.endMin)}</div></div>
+        {pending.includes(s) ? <div className="actions">
+          <button className="mark-btn present" disabled={busy} onClick={() => void mark([s],'present')}>Present</button>
+          <button className="mark-btn absent" disabled={busy} onClick={() => void mark([s],'absent')}>Absent</button>
+          <button className="btn small" disabled={busy} onClick={() => {
+            if (confirm('Cancel this class? You can restore it in Attendance.'))
+              void act(() => addCancellation({ date:today,subjectId:s.subjectId,startMin:s.startMin,endMin:s.endMin }));
+          }}>Cancel class</button>
+        </div> : <span className="badge neutral">{s.cancelled ? 'Cancelled' : draft[today]?.[s.id] ? 'Draft' : s.record?.status || 'Upcoming'}</span>}
+      </div>)}
+      {pending.length > 1 && <button disabled={busy} className="btn primary" onClick={() => void mark(pending,'present')}>Mark all {pending.length} completed classes present</button>}
+      <div role="status">{message} {last.length > 0 && <button className="btn small" disabled={busy} onClick={() => void act(async () => {
+        await undoQuickMark(last); setLast([]); setMessage('Undone');
+      })}>Undo</button>}</div>
+    </section>
+    <section className="card">
+      <div className="flex-between"><h2>Subject health</h2><a href="#/subjects">All subjects</a></div>
+      {!subjects.length && <p className="hint">Mark a class to see your recovery plan.</p>}
+      {subjects.map(t => {
+        const p = t.effectivePolicy!;
+        const future = upcoming.filter(s => s.subjectId === t.subjectId);
+        const plan = recoveryPlan(t,future,p);
+        const level = statusFor(t.percent,p);
+        let missed = 0, weight = t.conductedUnits;
+        for (const s of future) {
+          weight += sessionWeight(s.durationMinutes,p);
+          if (t.attendedUnits * 100 / weight + 1e-9 < p.minPercent) break;
+          missed++;
+        }
+        const advice = !future.length ? 'No upcoming classes' : level === 'safe' ?
+          missed ? 'Can miss next ' + missed : 'Attend next class' :
+          plan.achievable ? 'Attend next ' + plan.sessionsNeeded.length : 'Below target through forecast';
+        return <a className="lesson" key={t.subjectId} href={'#/subjects/'+t.subjectId}>
+          <div><strong>{t.subjectName}</strong><div className="small muted">{t.percent === null ? 'No marks' : advice}</div></div>
+          <b className={level}>{t.percent === null ? '—' : t.percent.toFixed(1)+'%'}</b>
+        </a>;
+      })}
+      <p className="hint">Based on confirmed marks and the next 90 days of classes. Pending classes can change your result.</p>
+    </section>
+    <WeekAtGlance />
+    <p className="hint">Current streak · {streak.current} days · Best {streak.longest} days</p>
+  </>;
 }

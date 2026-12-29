@@ -132,7 +132,8 @@ export function Timetable() {
   return (
     <>
       <div className="flex-between">
-        <h1 style={{ fontSize: '1.2rem' }}>Timetable</h1>
+        <h1 style={{ fontSize: '1.2rem' }}>Schedule</h1>
+        <a className="btn small" href="#/subjects">Manage subjects</a>
         <span className="btn-row" style={{ marginTop: 0 }}>
           <button className="btn small" onClick={() => setShowImport(true)}>⬆ Import CSV</button>
           <button className="btn small" onClick={() => setShowOcrImport(true)}>📷 Import photo</button>

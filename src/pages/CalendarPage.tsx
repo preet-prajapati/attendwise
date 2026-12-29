@@ -55,10 +55,10 @@ export function CalendarPage() {
   return (
     <>
       <div className="flex-between">
-        <h1 style={{ fontSize: '1.2rem' }}>Calendar</h1>
+        <h1 style={{ fontSize: '1.2rem' }}>Attendance</h1>
         <div className="btn-row" style={{ marginTop: 0 }}>
-          <button className="btn small" onClick={() => setMonth(today.slice(0, 7))}>Today</button>
-          <button className="btn small" onClick={() => { setMonth(today.slice(0, 7)); setSelected(today); }}>This month</button>
+          <a className="btn small" href="#/history">History</a>
+          <button className="btn small" onClick={() => { setMonth(today.slice(0, 7)); setSelected(today); }}>Today</button>
         </div>
       </div>
 
@@ -95,40 +95,7 @@ export function CalendarPage() {
             </div>
           </div>
 
-          {dayDetail && (
-            <>
-              {!dayDetail.isWorkingDay && (
-                <div className="notice info mt">
-                  Non-working day{dayDetail.holidayReason ? ` — ${dayDetail.holidayReason}` : ''}.
-                </div>
-              )}
-              {dayDetail.isSpecialWorkingDay && <div className="notice info mt">Special working day.</div>}
-              {dayDetail.sessions.length === 0 && (
-                <p className="muted small mt">No sessions scheduled.</p>
-              )}
-              {dayDetail.sessions.map((s) => (
-                <div className="session-row" key={s.id}>
-                  <span className="session-time">{fmtRange(s.startMin, s.endMin)}</span>
-                  <span className="session-name">
-                    {s.subjectName}
-                    {s.cancelled && <div className="type">Cancelled{s.cancellationReason ? ` — ${s.cancellationReason}` : ''}</div>}
-                  </span>
-                  {s.record ? (
-                    <span className={'badge ' + (s.record.status === 'present' ? 'safe' : s.record.status === 'absent' ? 'defaulter' : 'warning')}>
-                      {s.record.status} · {s.record.attendedMinutes}/{s.record.durationMinutes} min
-                    </span>
-                  ) : (
-                    <span className="badge neutral">{s.cancelled ? 'cancelled' : 'not marked'}</span>
-                  )}
-                  {!s.cancelled && s.record && (
-                    <a className="btn small" href="#/" title="Edit on the day view">Edit</a>
-                  )}
-                </div>
-              ))}
-            </>
-          )}
-
-          <DayMarking date={selected} />
+          <DayMarking key={selected} date={selected} />
 
           {dayEvents.length > 0 && (
             <div className="mt">

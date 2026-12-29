@@ -104,7 +104,7 @@ export function Settings() {
       <div className="card">
         <h2>Student profile</h2>
         <div className="form-grid">
-          <label className="field"><span>Full name *</span>
+          <label className="field"><span>Name</span>
             <input value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} /></label>
           <label className="field"><span>College</span>
             <input value={profile.college} onChange={(e) => setProfile({ ...profile, college: e.target.value })} /></label>
