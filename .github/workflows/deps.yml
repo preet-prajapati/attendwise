@@ -18,6 +18,7 @@ jobs:
       - run: npm audit || true
       - run: |
           npm pkg set "dependencies.@capacitor/core=8.7.2" "dependencies.@capacitor/android=8.7.2" "devDependencies.@capacitor/cli=8.7.2" "dependencies.fflate=0.8.4" "devDependencies.vitest=^4.1.12" "devDependencies.vite=^7.0.0" "devDependencies.@vitejs/plugin-react=^5.0.0" "devDependencies.vite-plugin-pwa=^1.0.0"
+          npm pkg set "overrides.workbox-build.glob=^13.0.8"
           mv package-lock.json "$RUNNER_TEMP/previous-lock.json"
           npx --yes npm@11 install --ignore-scripts --package-lock-only --no-audit
 
