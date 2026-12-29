@@ -1,81 +1,55 @@
-name: Android APK
-
-# Builds the Capacitor-wrapped Android debug APK and attaches it to a
-# GitHub Release whenever a version tag (v*) is pushed, e.g.:
-#   git tag v0.2.0 && git push origin v0.2.0
-# Anyone can then download the APK from the Releases page — no build tools needed.
-
+name: Android
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths: ['android/**', 'capacitor.config.ts', 'package*.json', '.github/workflows/android.yml', 'src/core/native.ts']
   workflow_dispatch:
-
+    inputs:
+      signed:
+        description: Sign Play bundle with upload key
+        type: boolean
+        default: false
 permissions:
-  contents: write
-
+  contents: read
 jobs:
-  apk:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
-
-      - name: Ensure Android SDK components (compileSdk 34, build-tools 34.0.0)
-        run: |
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
-          "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0" >/dev/null
-
+          java-version: 21
       - run: npm ci
-      - name: Build web bundle
-        run: npm run build
-      - name: Sync Capacitor assets
-        run: npx cap sync android
-
-      - name: Build debug APK
-        id: gradle
-        continue-on-error: true
+      - run: npm run build
+      - run: npx cap sync android
+      - run: bash gradlew testDebugUnitTest assembleDebug bundleRelease --no-daemon
         working-directory: android
+      - name: Sign and verify upload bundle
+        if: inputs.signed && github.ref == 'refs/heads/main'
+        env:
+          STORE_BASE64: ${{ secrets.ANDROID_UPLOAD_STORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_ALIAS }}
         run: |
-          ./gradlew assembleDebug --console=plain --stacktrace 2>&1 | tee build.log
-          exit "${PIPESTATUS[0]}"
-
-      - name: Upload build log (diagnostics)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: gradle-build-log
-          path: android/build.log
-
-      - name: Fail if gradle failed
-        if: steps.gradle.outcome != 'success'
-        run: exit 1
-
-      - name: Rename APK
-        run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          [ "$VERSION" = "$GITHUB_REF_NAME" ] && VERSION="dev-$(git rev-parse --short HEAD)"
-          cp android/app/build/outputs/apk/debug/app-debug.apk "AttendWise-$VERSION-debug.apk"
-          echo "APK_NAME=AttendWise-$VERSION-debug.apk" >> "$GITHUB_ENV"
-
+          set -eu
+          : "${STORE_BASE64:?Missing upload keystore}" "${KEY_ALIAS:?Missing alias}"
+          trap 'rm -f "$RUNNER_TEMP/upload.jks"' EXIT
+          printf %s "$STORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          BUNDLE=android/app/build/outputs/bundle/release/app-release.aab
+          jarsigner -keystore "$RUNNER_TEMP/upload.jks" -storepass:env STORE_PASSWORD -keypass:env KEY_PASSWORD "$BUNDLE" "$KEY_ALIAS"
+          jarsigner -verify "$BUNDLE" | grep -i 'jar verified'
       - uses: actions/upload-artifact@v4
         with:
-          name: android-apk
-          path: ${{ env.APK_NAME }}
-
-      - name: Create GitHub Release
-        if: startsWith(github.ref, 'refs/tags/')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "$GITHUB_REF_NAME" "$APK_NAME" \
-            --title "AttendWise $GITHUB_REF_NAME (Android)" \
-            --notes "Debug-signed APK for testing. Install: enable 'Install unknown apps' for your browser/file manager, then open this APK on your phone.\n\nSHA256: $(sha256sum "$APK_NAME" | cut -d' ' -f1)" \
-            --latest=false
+          name: android-build
+          if-no-files-found: error
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/bundle/release/*.aab

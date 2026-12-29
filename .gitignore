@@ -6,3 +6,11 @@ dist/
 
 # Built APKs (published via GitHub Releases instead)
 *.apk
+
+*.aab
+*.keystore
+*.jks
+.env*
+!*.example
+playwright-report/
+test-results/
