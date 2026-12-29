@@ -2,6 +2,8 @@
  * Guided onboarding (spec §6): profile → attendance rules → working days &
  * timings → quick subjects. Everything saved locally under one profile id.
  */
+import { ArrowRight, LockKeyhole, Minus, Plus, SlidersHorizontal } from 'lucide-react';
+import { DeskCalendar } from '../components/DeskCalendar';
 import { useState } from 'react';
 import { useApp } from '../state';
 import { createProfile, setActiveProfileId, db } from '../core/db';
@@ -111,14 +113,16 @@ export function Onboarding() {
     }
   };
 
+  const target = Number(rules.minPercent);
+  function changeGoal(n:number) {
+    setRules({...rules,minPercent:String(n),warningPercent:String(n),defaulterPercent:String(Math.min(n,65))});
+  }
   return (
-    <div className="app-shell" style={{ maxWidth: 560 }}>
+    <div className={'app-shell setup'+(manual?' manual':'')}>
       <header className="app-header">
         <img className="logo" src="./favicon.svg" alt="" />
-        <div>
-          <h1>AttendWise</h1>
-          <div className="sub">Track classes privately. Plan the rest of your semester.</div>
-        </div>
+        <strong className="wordmark">AttendWise</strong>
+        <span className="local"><LockKeyhole size={15}/>No sign-in needed</span>
       </header>
 
       {profiles.length > 0 && (
@@ -135,25 +139,37 @@ export function Onboarding() {
         </div>
       )}
 
-      {!manual ? <div className="card welcome">
-        <span className="eyebrow">Set up your semester</span>
-        <h1>{location.hash.startsWith('#/join/') ? 'Set your rules, then review the shared class.' : 'Start with your timetable.'}</h1>
-        <p>Import a photo or spreadsheet, or add classes by hand. No sign-in needed.</p>
-        <label className="field"><span>Attendance target</span>
-          <select value={rules.minPercent} onChange={e => setRules({...rules,minPercent:e.target.value, warningPercent:e.target.value})}>
-            {[65,70,75,80,85,90,95,100].map(n => <option key={n} value={n}>{n}%</option>)}
-          </select>
-        </label>
-        <label className="field"><span>How does your college count attendance?</span>
-          <select value={rules.unitMode} onChange={e => setRules({...rules,unitMode:e.target.value as UnitMode})}>
-            <option value="hours">By duration</option><option value="sessions">By class</option>
-          </select>
-        </label>
-        <p className="hint">Monday to Friday by default. You can adjust this in Profile.</p>
-        <button className="btn primary" disabled={busy} onClick={() => void finish('#/timetable')}>Set up schedule →</button>
-        <button className="btn" disabled={busy} onClick={() => setManual(true)}>Customize setup</button>
-        {error && <p role="alert">{error}</p>}
-      </div> : <>
+      {!manual ? <main className="welcome">
+        <div className="stage">
+          <div className="orbit" aria-hidden="true"/>
+          <DeskCalendar title="My target" value={target+'%'} percent={target} good/>
+        </div>
+        <section className="intro">
+          <h1>{location.hash.startsWith('#/join/') ? 'Join your class.' :
+            <>Make every<br/>class <em>count.</em></>}</h1>
+          <p>Track attendance, see which classes you can miss and plan time off before you decide.</p>
+          <div className="goal-row">
+            <label htmlFor="goal">Attendance target</label>
+            <button className="round" aria-label="Lower target" disabled={target<=65} onClick={()=>changeGoal(target-5)}><Minus size={18}/></button>
+            <output htmlFor="goal">{target}%</output>
+            <button className="round" aria-label="Raise target" disabled={target>=100} onClick={()=>changeGoal(target+5)}><Plus size={18}/></button>
+          </div>
+          <input id="goal" type="range" min={65} max={100} step={5} value={target}
+            aria-valuetext={target+'%'} style={{backgroundSize:((target-65)/35)*100+'% 6px'}}
+            onChange={e=>changeGoal(Number(e.target.value))}/>
+          <div className="count-by"><span>Count by</span>
+            <div className="choice" role="group" aria-label="Count attendance by">
+              {(['hours','sessions'] as const).map(mode=><button key={mode} aria-pressed={rules.unitMode===mode}
+                onClick={()=>setRules({...rules,unitMode:mode})}>{mode==='hours'?'Duration':'Classes'}</button>)}
+            </div>
+          </div>
+          <button className="btn primary start" disabled={busy} onClick={() => void finish('#/timetable')}>
+            {busy?'Setting up…':'Set up schedule'} <ArrowRight size={20}/>
+          </button>
+          <button className="customize" disabled={busy} onClick={() => setManual(true)}><SlidersHorizontal size={17}/>Customize setup</button>
+          {error && <p role="alert">{error}</p>}
+        </section>
+      </main> : <>
       <div className="steps" aria-hidden="true">
         {STEPS.map((s, i) => (
           <div key={s} className={'step-dot' + (i <= step ? ' active' : '')} title={s} />
@@ -280,6 +296,7 @@ export function Onboarding() {
       {error && <p className="error-text" role="alert">{error}</p>}
 
       <div className="btn-row">
+        {step===0 && <button className="btn" onClick={()=>{setError(null);setRules({...rules,minPercent:'75',warningPercent:'75',defaulterPercent:'65',unitMode:rules.unitMode==='periods'?'hours':rules.unitMode});setManual(false);}}>Quick setup</button>}
         {step > 0 && <button className="btn" onClick={() => { setError(null); setStep((s) => s - 1); }}>Back</button>}
         {step < STEPS.length - 1
           ? <button className="btn primary" onClick={next}>Continue</button>

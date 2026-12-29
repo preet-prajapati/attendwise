@@ -2,13 +2,15 @@
  * Weekly timetable editor (spec §4). Overlap detection warns before saving
  * (spec §4.6) but never blocks a deliberate choice.
  */
+import { CalendarPlus2, FileSpreadsheet, ScanLine, WandSparkles, ArrowUpRight, ChartPie, NotebookPen } from 'lucide-react';
+import { DeskCalendar } from '../components/DeskCalendar';
 import { ClassShare } from '../components/ClassShare';
 import { Balances } from '../components/Balances';
 import { useState } from 'react';
 import { useApp } from '../state';
 import { findOverlaps, weekdayName, todayISO } from '../core/calendar';
 import type { TimetableEntry, Weekday } from '../core/types';
-import { Modal, Empty } from '../components/ui';
+import { Modal } from '../components/ui';
 import { CsvImportDialog } from '../components/CsvImport';
 import { OcrImportDialog } from '../components/OcrImport';
 import { AiImportDialog } from '../components/AiImport';
@@ -113,6 +115,7 @@ function EntryForm({ initial, onSave, onClose }: {
 }
 
 export function Timetable() {
+  const [filter,setFilter] = useState<number>(0);
   const [balances,setBalances] = useState(false);
   const { data, addTimetableEntry, updateTimetableEntry, deleteTimetableEntry } = useApp();
   const [showForm, setShowForm] = useState(false);
@@ -134,35 +137,51 @@ export function Timetable() {
 
   return (
     <>
-      <div className="flex-between">
-        <h1 style={{ fontSize: '1.2rem' }}>Schedule</h1>
-        <a className="btn small" href="#/subjects">Manage subjects</a>
-        <span className="btn-row" style={{ marginTop: 0 }}>
-          <ClassShare />
-          <button className="btn small" onClick={() => setShowImport(true)}>CSV / Excel</button>
-          <button className="btn small" onClick={() => setShowOcrImport(true)}>Photo / PDF</button>
-          <button className="btn small" onClick={() => setShowAiImport(true)} title="Opt-in: sends the photo to Google Gemini with your own API key">Advanced AI</button>
-          <button className="btn primary small" onClick={() => { setEditing(null); setShowForm(true); }}>
-            + Add slot
-          </button>
-        </span>
+      <div className="flex-between page-title">
+        <h1>Schedule</h1>
+        <a className="tiny-link" href="#/subjects">Manage subjects <ArrowUpRight size={17}/></a>
       </div>
-      <p className="hint">Import a weekly timetable and check the preview. For a one-off class, set both dates to the same day.</p>
-
-      <div className="card"><h2>Already partway through the semester?</h2>
-        <p>Start with official totals or compare them with your marks.</p>
-        <button className="btn" onClick={() => setBalances(true)}>Import college attendance</button>
+      {!data.timetable.length && <div className="stage setup-stage">
+        <div className="orbit"/>
+        <div className="hero-copy">
+          <div className="kicker">Your week</div>
+          <div className="fresh">Add your timetable</div>
+          <span className="count-note">Import a file or start with one class.</span>
+        </div>
+        <DeskCalendar title="My target" value={data.policy.minPercent+'%'} percent={data.policy.minPercent} good/>
+      </div>}
+      <div className="imports">
+        <button onClick={()=>setShowOcrImport(true)}><ScanLine/>Photo / PDF</button>
+        <button onClick={()=>setShowImport(true)}><FileSpreadsheet/>CSV / Excel</button>
+        <button onClick={()=>setShowAiImport(true)} title="Optional image import with your Gemini key"><WandSparkles/>Advanced AI</button>
+        {data.subjects.some(s=>!s.archived)?
+          <button onClick={()=>{setEditing(null);setShowForm(true);}}><CalendarPlus2/>Add slot</button>:
+          <a href="#/subjects"><NotebookPen/>Add subject</a>}
+      </div>
+      <div className="schedule-tools">
+        <ClassShare/>
+        <button className="btn small" onClick={()=>setBalances(true)}><ChartPie size={16}/>Import college attendance</button>
       </div>
       {balances && <Balances close={() => setBalances(false)}/>}
-      {data.timetable.length === 0 && (
-        <div className="card"><Empty text="No timetable yet. Add your weekly slots to start tracking attendance." /></div>
-      )}
+      {!data.timetable.length?<div className="card instructions">
+        <h2>Three ways to start</h2>
+        <p><b>1</b>Import your timetable and check the preview.</p>
+        <p><b>2</b>Join a class using a link from a classmate.</p>
+        <p><b>3</b>{data.subjects.some(s=>!s.archived)?'Tap Add slot to set a time for a subject.':'Create a subject, then come back to add a slot.'}</p>
+      </div>:<>
+        <div className="week-top"><h2>Weekly timetable</h2><span className="header-spacer"/><span className="hint">{data.timetable.length} slots</span></div>
+        <div className="day-filters">
+          {[0,...Array.from(byDay.keys()).sort()].map(w=>
+            <button key={w} aria-pressed={(byDay.has(filter as Weekday)?filter:0)===w} onClick={()=>setFilter(w)}>
+              {w?weekdayName(w as Weekday).slice(0,3):'All'}</button>)}
+        </div>
+      </>}
 
       {([1, 2, 3, 4, 5, 6, 7] as Weekday[]).map((w) => {
         const entries = byDay.get(w);
-        if (!entries || entries.length === 0) return null;
+        if (!entries || (byDay.has(filter as Weekday) && w!==filter) || entries.length === 0) return null;
         return (
-          <div className="card" key={w}>
+          <div className="card timetable-day" key={w}>
             <h2>{weekdayName(w)}</h2>
             {entries.map((e) => (
               <div className="session-row" key={e.id}>

@@ -9,7 +9,7 @@ import { CalendarTools, AcademicImport } from '../components/CalendarTools';
 import { useApp } from '../state';
 import { toCalendarConfig } from '../core/db';
 import {
-  todayISO, expandDaySchedules, fromISO, weekdayName,
+  toISO, todayISO, expandDaySchedules, fromISO, weekdayName,
 } from '../core/calendar';
 import type { CalendarEvent, CalendarEventKind, Weekday } from '../core/types';
 import { MonthCalendar } from '../components/MonthCalendar';
@@ -28,11 +28,12 @@ const KIND_LABEL: Record<CalendarEventKind, string> = {
   note: 'Note',
 };
 
-export function CalendarPage() {
+export function CalendarPage({date}:{date?:string}) {
   const { data, addEvent, deleteEvent, addCancellation, deleteCancellation } = useApp();
   const today = todayISO();
-  const [month, setMonth] = useState(today.slice(0, 7));
-  const [selected, setSelected] = useState<string | null>(today);
+  const initial=date && /^\d{4}-\d{2}-\d{2}$/.test(date) && toISO(fromISO(date))===date ? date : today;
+  const [month, setMonth] = useState(initial.slice(0, 7));
+  const [selected, setSelected] = useState<string | null>(initial);
   const [tools,setTools] = useState(false);
   const [academic,setAcademic] = useState(false);
   const [showEventForm, setShowEventForm] = useState(false);

@@ -3,6 +3,8 @@ test.use({viewport:{width:396,height:792},deviceScaleFactor:3});
 test('produce mobile store previews using fictional class data',async({page})=>{
   await page.clock.setFixedTime(new Date('2026-01-05T12:00:00'));
   await page.goto('/');
+  await page.locator('canvas[data-renderer="webgl"]').waitFor({timeout:4500}).catch(()=>{});
+  await page.screenshot({path:'listing/Welcome.png',animations:'disabled'});
   await page.getByRole('button',{name:/Set up schedule/}).click();
   await page.getByRole('button',{name:/CSV \/ Excel/}).click();
   await page.getByRole('dialog').locator('textarea').fill([
@@ -21,6 +23,7 @@ test('produce mobile store previews using fictional class data',async({page})=>{
   for(const name of ['Home','Insights','Attendance','Schedule']){
     await page.getByRole('navigation').getByText(name,{exact:true}).click();
     await expect(page.locator('main')).toBeVisible();
+    if (name==='Home') await page.locator('canvas[data-renderer="webgl"]').waitFor({timeout:4500}).catch(()=>{});
     await page.screenshot({path:'listing/'+name+'.png',animations:'disabled'});
   }
 });

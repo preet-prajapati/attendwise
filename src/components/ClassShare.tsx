@@ -1,3 +1,4 @@
+import { QrCode } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../state';
 import { cloud,publish,readChannel,signedIn } from '../core/cloud';
@@ -52,7 +53,7 @@ export function ClassShare() {
     finally { setBusy(false); }
   };
   return <>
-    <button className="btn small" onClick={()=>setOpen(true)}>Join or share class</button>
+    <button className="btn small" onClick={()=>setOpen(true)}><QrCode size={16}/>Join or share class</button>
     {open && <Modal title="Class timetable" onClose={close}>
       <p>Share subject names, codes, dates, times, room labels, calendar closures and cancellations. Check labels for private information first. Anyone with the link can read it.</p>
       <button disabled={busy} className="btn" onClick={()=>void create()}>Create link and QR</button>

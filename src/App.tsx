@@ -2,6 +2,7 @@
  * AttendWise app shell: hash-based routing + mobile-first bottom navigation.
  */
 import { useEffect, useState } from 'react';
+import { BookOpen, MessageCircle, Sun, Moon, House, CalendarDays, ChartNoAxesColumn, CircleUserRound, CircleCheckBig, type LucideIcon } from 'lucide-react';
 import { android, listenNative, syncNative } from './core/native';
 import { scheduleBackup } from './core/cloud';
 import { BillingSync, usePro } from './components/Pro';
@@ -31,7 +32,7 @@ function parseRoute(hash: string): Route {
   if (path.startsWith('subjects')) return { page: 'subjects' };
   if (path.startsWith('join/')) return { page:'timetable', param:path.slice(5) };
   if (path.startsWith('timetable')) return { page: 'timetable' };
-  if (path.startsWith('calendar')) return { page: 'calendar' };
+  if (path.startsWith('calendar')) return { page: 'calendar',param:path.split('/')[1] };
   if (path.startsWith('history')) return { page: 'history' };
   if (path.startsWith('analytics')) return { page: 'analytics' };
   if (path.startsWith('whatif') || path.startsWith('simulator')) return { page: 'whatif' };
@@ -40,12 +41,12 @@ function parseRoute(hash: string): Route {
   return { page: 'home' };
 }
 
-const NAV: { route: Route; href: string; icon: string; label: string }[] = [
-  { route: { page: 'home' }, href: '#/', icon: 'M3 10L12 3L21 10V21H15V14H9V21H3Z', label: 'Home' },
-  { route: { page: 'timetable' }, href: '#/timetable', icon: 'M3 5H21V21H3ZM7 3V7M17 3V7M3 10H21M8 14H10M14 14H16M8 17H10', label: 'Schedule' },
-  { route: { page: 'calendar' }, href: '#/calendar', icon: 'M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M8 12L11 15L16 9', label: 'Attendance' },
-  { route: { page: 'analytics' }, href: '#/analytics', icon: 'M4 20H21M6 16V11M12 16V4M18 16V8', label: 'Insights' },
-  { route: { page: 'settings' }, href: '#/settings', icon: 'M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7M4 21V19C4 12 20 12 20 19V21Z', label: 'Profile' },
+const NAV: { page: Route['page']; href: string; Icon: LucideIcon; label: string }[] = [
+  { page:'home', href:'#/', Icon:House, label:'Home' },
+  { page:'timetable', href:'#/timetable', Icon:CalendarDays, label:'Schedule' },
+  { page:'calendar', href:'#/calendar', Icon:CircleCheckBig, label:'Attendance' },
+  { page:'analytics', href:'#/analytics', Icon:ChartNoAxesColumn, label:'Insights' },
+  { page:'settings', href:'#/settings', Icon:CircleUserRound, label:'Profile' },
 ];
 
 function ProfilePicker() {
@@ -68,7 +69,7 @@ function ProfilePicker() {
 }
 
 export default function App() {
-  const { ready, data, theme, reload } = useApp();
+  const { ready, data, theme, setTheme, reload } = useApp();
   const pro = usePro();
   useEffect(()=>scheduleBackup(pro ? data : null),[data,pro]);
   useEffect(()=>{
@@ -101,6 +102,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',theme==='dark'?'#11121b':'#f6f7fb');
   }, [theme]);
 
   // Daily + weekly reminders: at most one of each per period per profile, and
@@ -145,7 +147,7 @@ export default function App() {
       case 'subjects': return <Subjects />;
       case 'subject': return <SubjectDetail key={route.param} id={route.param!} />;
       case 'timetable': return <Timetable key={route.param} />;
-      case 'calendar': return <CalendarPage />;
+      case 'calendar': return <CalendarPage key={route.param} date={route.param} />;
       case 'history': return <History />;
       case 'analytics': return <Analytics />;
       case 'whatif': return <WhatIf />;
@@ -156,33 +158,32 @@ export default function App() {
   })();
 
   return (
-    <div className="app-shell">
+    <div className="app-shell workspace">
       <BillingSync />
       <header className="app-header">
-        <img className="logo" src="./favicon.svg" alt="" />
-        <div>
-          <h1>AttendWise</h1>
-          <div className="sub">{data.profile.name}{data.profile.college ? ` · ${data.profile.college}` : ''}</div>
-        </div>
-        <div className="header-spacer" />
-        <a className="btn small" href="#/assistant">Ask</a>
-        <a className="btn small" href="#/subjects">Subjects</a>
+        <a className="brand" href="#/"><img className="logo" src="./favicon.svg" alt=""/>
+          <strong className="wordmark">AttendWise</strong></a>
+        <div className="header-spacer"/>
+        <a className="shortcut" href="#/subjects" aria-label="Subjects"><BookOpen size={20}/><span>Subjects</span></a>
+        <a className="shortcut" href="#/assistant" aria-label="Ask"><MessageCircle size={20}/><span>Ask</span></a>
+        <button className="round" aria-label={theme==='light'?'Dark mode':'Light mode'}
+          onClick={()=>setTheme(theme==='light'?'dark':'light')}>{theme==='light'?<Moon size={20}/>:<Sun size={20}/>}</button>
       </header>
 
       {nativeProblem && <p role="alert">Could not schedule reminders. Check notification access in Profile.</p>}
-      <main key={data.profile.id} style={{ flex: 1 }}>{page}</main>
+      <main key={data.profile.id+route.page} className={`page page-${route.page}`}>{page}</main>
 
       {tourOpen && <Tour onClose={() => setTourOpen(false)} />}
 
       <nav className="bottom-nav" aria-label="Main navigation">
         {NAV.map((n) => {
-          const active = n.route.page === route.page ||
-            (['subjects','subject'].includes(route.page) && n.route.page === 'timetable') ||
-            (route.page === 'history' && n.route.page === 'calendar') ||
-            (route.page === 'whatif' && n.route.page === 'analytics');
+          const active = n.page === route.page ||
+            (['subjects','subject'].includes(route.page) && n.page === 'timetable') ||
+            (route.page === 'history' && n.page === 'calendar') ||
+            (route.page === 'whatif' && n.page === 'analytics');
           return (
             <a key={n.href} href={n.href} className={active ? 'active' : ''} aria-current={active ? 'page' : undefined}>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={n.icon}/></svg>
+              <n.Icon size={22} strokeWidth={active?2.45:1.85} aria-hidden="true"/>
               <span>{n.label}</span>
             </a>
           );

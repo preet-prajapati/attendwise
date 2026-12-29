@@ -58,6 +58,7 @@ export function Analytics() {
   const statusTotal = statusCounts.present + statusCounts.absent + statusCounts.partial || 1;
 
   // Exam eligibility (v0.3c): user picks a defaulter-rule preset; defaults to their policy.
+  const [section,setSection]=useState(location.hash.endsWith('/leave')?'Plan leave':'Trends');
   const [ruleId, setRuleId] = useState('policy');
   const rule = resolveRule(ruleId, policy);
   const elig = computeEligibility(subjectTotals, totals, rule, policy);
@@ -70,9 +71,19 @@ export function Analytics() {
 
   return (
     <>
-      <LeavePlanner />
+      <div className="flex-between page-title"><h1>Insights</h1><a href="#/whatif" className="btn small">Simulator ↗</a></div>
+      <div className="day-filters">
+        {['Trends','Plan leave','Eligibility'].map(tab=>
+          <button key={tab} onClick={()=>setSection(tab)} aria-pressed={section===tab}>{tab}</button>)}
+      </div>
+      <div hidden={section!=='Plan leave'}><LeavePlanner/></div>
+      <div hidden={section!=='Trends'} className="trends">
       <div className="card">
-        <div className="flex-between"><h2>Logged classes</h2><a href="#/whatif">Simulate classes</a></div>
+        <div className="flex-between"><h2>Logged classes</h2><a href="#/history">History ↗</a></div>
+        {statusTotal>0 && <div className="segments" aria-hidden="true">
+          {([['present','green'],['absent','red'],['partial','amber']] as const).map(([key,color])=>
+            <i key={key} style={{width:statusCounts[key]/statusTotal*100+'%',background:'var(--'+color+')'}}/>)}
+        </div>}
         <div className="stat-grid">
           <Stat value={statusCounts.present} label={`Present (${Math.round((statusCounts.present / statusTotal) * 100)}%)`} color="var(--green)" />
           <Stat value={statusCounts.absent} label={`Absent (${Math.round((statusCounts.absent / statusTotal) * 100)}%)`} color="var(--red)" />
@@ -84,7 +95,7 @@ export function Analytics() {
         <h2>Overall monthly trend</h2>
         {monthKeys.length < 2
           ? <Empty text="At least two months of data are needed for a trend line." />
-          : <LineChart
+          : <LineChart target={policy.minPercent}
               labels={monthLabels}
               series={[{ name: 'Attendance %', values: monthlyPercents, color: 'var(--primary)' }]}
               height={220}
@@ -95,22 +106,23 @@ export function Analytics() {
         <h2>Subject comparison</h2>
         {subjectTotals.length === 0
           ? <Empty text="No subject data yet." />
-          : <BarChart
+          : <BarChart target={policy.minPercent}
               data={subjectTotals.map((s) => ({ label: s.subjectName.slice(0, 8), value: s.percent ?? 0 }))}
               height={220}
               color="var(--primary)"
             />}
-        <p className="hint">Dashed line marks the default 75% reference.</p>
+
       </div>
 
       <div className="card">
         <h2>Absences by subject</h2>
         {absBySubject.length === 0
           ? <Empty text="No absences recorded — great job!" />
-          : <BarChart data={absBySubject} height={200} color="var(--red)" />}
+          : <BarChart target={null} formatValue={v=>v+' missed'} data={absBySubject} height={200} color="var(--red)" />}
       </div>
 
-      <div className="card">
+      </div>
+      <div hidden={section!=='Eligibility'} className="card">
         <h2>Exam eligibility</h2>
         <div className="flex-between mb">
           <label className="small muted" htmlFor="rule-select">Defaulter rule</label>
@@ -180,7 +192,7 @@ export function Analytics() {
         </p>
       </div>
 
-      {policy.overallMethod === 'total_units' && <div className="card">
+      {section==='Plan leave' && upcoming.length>0 && policy.overallMethod === 'total_units' && <div className="card">
         <h2>Projection scenarios <span className="badge info">informational</span></h2>
         <div className="stat-grid">
           <Stat value={totals.percent === null ? '—' : `${totals.percent.toFixed(1)}%`} label="Current" />

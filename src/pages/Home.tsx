@@ -1,11 +1,13 @@
+import { ArrowRight, Ban, Check, ChevronRight, CircleCheck, Clock3, Flame, X } from 'lucide-react';
+import { ForecastCard } from '../components/ForecastCard';
 import { useEffect, useState } from 'react';
 import { forecastSlots,horizon } from '../core/planner';
 import { useApp, useDerived } from '../state';
-import { expandDaySchedules, todayISO, upcomingSessions } from '../core/calendar';
+import { addDaysISO, expandDaySchedules, fromISO, todayISO, weekStartOf } from '../core/calendar';
 import { recoveryPlan, sessionWeight, statusFor } from '../core/engine';
 import { completed, quickMark, undoQuickMark } from '../core/quick';
 import type { AttendanceRecord, ScheduledSession } from '../core/types';
-import { Ring, fmtRange } from '../components/ui';
+import { fmtRange, fmtTime } from '../components/ui';
 import { WeekAtGlance } from '../components/WeekAtGlance';
 import { computeStreaks } from '../core/streaks';
 
@@ -13,6 +15,7 @@ export function Home() {
   const { calendar, reload, draft, addCancellation } = useApp();
   const d = useDerived();
   const [now,setNow] = useState(() => new Date());
+  const [selected,select] = useState<string|null>(null);
   const [busy,setBusy] = useState(false);
   const [last,setLast] = useState<AttendanceRecord[]>([]);
   const [message,setMessage] = useState('');
@@ -23,12 +26,20 @@ export function Home() {
     return () => { clearInterval(id); window.removeEventListener('focus',refresh); };
   },[]);
   if (!d || !calendar) return null;
-  const { data, totals, status, subjectTotals } = d;
+  const { data, totals, subjectTotals } = d;
   const today = todayISO();
-  const day = expandDaySchedules(calendar,data.records,today,today)[0];
-  const pending = day.sessions.filter(s => completed(s,now) && !draft[today]?.[s.id]);
+  const picked=selected||today;
+  const start=weekStartOf(picked);
+  const week=expandDaySchedules(calendar,data.records,start,addDaysISO(start,6));
+  const day=week.find(d=>d.date===picked)!;
+  const pending = day.sessions.filter(s => completed(s,now) && !draft[picked]?.[s.id]);
   const upcoming = forecastSlots(data,today,now);
-  const risk = subjectTotals.filter(t => t.percent !== null && statusFor(t.percent,t.effectivePolicy!) !== 'safe');
+  const next=upcoming[0];
+  const minutes=now.getHours()*60+now.getMinutes();
+  const live=next && next.date===today && next.startMin<=minutes;
+  const eta=next?.date===today?next.startMin-minutes:null;
+  const hour=now.getHours();
+  const name=data.profile.name.split(' ')[0];
   const subjects = [...subjectTotals].sort((a,b) => (a.percent ?? 101) - (b.percent ?? 101));
   const streak = computeStreaks(data.records,today);
   async function act(fn: () => Promise<void>) {
@@ -45,37 +56,57 @@ export function Home() {
     if (saved.length) navigator.vibrate?.(12);
   });
   return <>
-    <section className="overview">
-      <div>
-        <div className="eyebrow">{now.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})}</div>
-        <h1>{!totals.sessionsMarked ? 'Your first class awaits' : risk.length ?
-          risk.length + (risk.length === 1 ? ' subject needs attention' : ' subjects need attention') : 'On track so far'}</h1>
-        <div>Target {data.policy.minPercent}% · {totals.sessionsMarked} recorded</div>
-        <a href="#/analytics">Plan leave →</a>
+    <div className="greeting">
+      <div><div className="kicker">{now.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})}</div>
+        <h1>Good {hour<12?'morning':hour<17?'afternoon':'evening'}{name && name!=='Student'?', '+name:''}</h1>
       </div>
-      <Ring percent={totals.percent} size={106} label="overall" color={status === 'safe' ? '#6af3ce' : '#ffd390'}/>
-    </section>
-    <section className="card">
-      <div className="flex-between"><h2>Today</h2><a href="#/calendar">Edit attendance</a></div>
-      {!day.sessions.length && <p>{day.holidayReason || 'No classes scheduled.'} <a href="#/timetable">Open schedule</a></p>}
-      {day.sessions.map(s => <div className="lesson" key={s.id}>
-        <div><strong>{s.subjectName}</strong><div className="muted small">{fmtRange(s.startMin,s.endMin)}</div></div>
-        {pending.includes(s) ? <div className="actions">
-          <button className="mark-btn present" disabled={busy} onClick={() => void mark([s],'present')}>Present</button>
-          <button className="mark-btn absent" disabled={busy} onClick={() => void mark([s],'absent')}>Absent</button>
-          <button className="btn small" disabled={busy} onClick={() => {
-            if (confirm('Cancel this class? You can restore it in Attendance.'))
-              void act(() => addCancellation({ date:today,subjectId:s.subjectId,startMin:s.startMin,endMin:s.endMin }));
-          }}>Cancel class</button>
-        </div> : <span className="badge neutral">{s.cancelled ? 'Cancelled' : draft[today]?.[s.id] ? 'Draft' : s.record?.status || 'Upcoming'}</span>}
-      </div>)}
-      {pending.length > 1 && <button disabled={busy} className="btn primary" onClick={() => void mark(pending,'present')}>Mark all {pending.length} completed classes present</button>}
-      <div role="status">{message} {last.length > 0 && <button className="btn small" disabled={busy} onClick={() => void act(async () => {
+      <span className="streak" title={'Best streak • '+streak.longest+' days'}><Flame size={18}/>{streak.current} day{streak.current===1?'':'s'}</span>
+    </div>
+    <div className="dashboard">
+    <div className="overview-col">
+      <ForecastCard data={data} totals={totals} slots={upcoming} day={picked}/>
+      {next && <a className="up-next" href={'#/subjects/'+next.subjectId}>
+        <span className="square"><Clock3/></span>
+        <div><span className="kicker">{live?'In class':eta!==null && eta<60?'In '+eta+' min':'Up next'}</span>
+          <strong>{next.subjectName}</strong>
+          <span>{next.date===today?'Today':fromISO(next.date).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})} · {fmtRange(next.startMin,next.endMin)}</span>
+        </div><ChevronRight/>
+      </a>}
+    </div>
+    <section className="card agenda">
+      <WeekAtGlance days={week} picked={picked} select={date=>select(date===today?null:date)}/>
+      <div className="flex-between"><h2>{picked===today?'Today':fromISO(picked).toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'})}</h2>
+        <a className="tiny-link" href={'#/calendar/'+picked}>Edit attendance <ArrowRight size={15}/></a>
+      </div>
+      {!day.sessions.length && <div className="empty-day">{day.holidayReason || 'No classes scheduled.'} <a href="#/timetable">Open schedule</a></div>}
+      <div key={picked} className="day-list">
+      {day.sessions.map(s => {
+        const color=data.subjects.find(sub=>sub.id===s.subjectId)?.color || 'var(--primary)';
+        const state=s.cancelled?'Cancelled':draft[picked]?.[s.id]?'Draft':s.record?.status || (picked===today && s.startMin<=minutes && s.endMin>minutes?'Live':'Upcoming');
+        return <div className="class-item" key={s.id}>
+          <span className="class-time">{fmtTime(s.startMin).split(' ')[0]}<small>{fmtTime(s.startMin).split(' ')[1]}</small></span>
+          <div className="class-info" style={{borderColor:color}}>
+            <strong>{s.subjectName}</strong><span>{s.durationMinutes} min · Ends {fmtTime(s.endMin)}</span>
+          </div>
+          {pending.includes(s) ? <div className="actions">
+            <button className="mark-btn present" disabled={busy} onClick={() => void mark([s],'present')}><Check size={17}/>Present</button>
+            <button className="mark-btn absent" disabled={busy} onClick={() => void mark([s],'absent')}><X size={17}/>Absent</button>
+            <button className="round" aria-label="Cancel class" title="Cancel class" disabled={busy} onClick={() => {
+              if (confirm('Cancel this class? You can restore it in Attendance.'))
+                void act(() => addCancellation({ date:picked,subjectId:s.subjectId,startMin:s.startMin,endMin:s.endMin }));
+            }}><Ban size={17}/></button>
+          </div> : <span className={'badge '+(state==='present'?'safe':state==='absent'?'defaulter':state==='Live'?'info':'neutral')}>
+            {state==='present' && <CircleCheck size={15}/>}{state}</span>}
+        </div>;
+      })}
+      </div>
+      {pending.length > 1 && <button disabled={busy} className="btn primary all-done" onClick={() => void mark(pending,'present')}>Mark all {pending.length} completed classes present</button>}
+      {message && <div className="confirmation" role="status"><span>{message}</span> {last.length > 0 && <button className="btn small" disabled={busy} onClick={() => void act(async () => {
         await undoQuickMark(last); setLast([]); setMessage('Undone');
-      })}>Undo</button>}</div>
+      })}>Undo</button>}</div>}
     </section>
-    <section className="card">
-      <div className="flex-between"><h2>Subject health</h2><a href="#/subjects">All subjects</a></div>
+    <section className="card performance">
+      <div className="flex-between"><h2>Subject health</h2><a className="tiny-link" href="#/subjects">All subjects <ArrowRight size={15}/></a></div>
       {!subjects.length && <p className="hint">Mark a class to see your recovery plan.</p>}
       {subjects.map(t => {
         const p = t.effectivePolicy!;
@@ -92,13 +123,18 @@ export function Home() {
           missed ? 'Can miss next ' + missed : 'Attend next class' :
           plan.achievable ? 'Attend next ' + plan.sessionsNeeded.length : 'Below target through forecast';
         return <a className="lesson" key={t.subjectId} href={'#/subjects/'+t.subjectId}>
-          <div><strong>{t.subjectName}</strong><div className="small muted">{t.percent === null ? 'No marks' : advice}</div></div>
+          <div><strong>{t.subjectName}</strong>
+            <div className={'meter '+level}><i style={{width:(t.percent??0)+'%'}}/><em style={{left:p.minPercent+'%'}}/></div><div className="small muted">{t.percent === null ? 'No marks' : advice}</div></div>
           <b className={level}>{t.percent === null ? '—' : t.percent.toFixed(1)+'%'}</b>
         </a>;
       })}
       <p className="hint">Based on confirmed marks and the schedule through {horizon(data)}. Pending classes can change your result.</p>
     </section>
-    <WeekAtGlance />
-    <p className="hint">Current streak · {streak.current} days · Best {streak.longest} days</p>
+    <div className="shortcuts">
+      <a href="#/analytics/leave">Plan leave <ArrowRight size={17}/></a>
+      <a href="#/whatif">Simulator <ArrowRight size={17}/></a>
+      <span className="hint">Best streak · {streak.longest} days</span>
+    </div>
+    </div>
   </>;
 }

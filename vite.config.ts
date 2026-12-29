@@ -13,8 +13,8 @@ export default defineConfig({
         name: 'AttendWise — Attendance Tracker',
         short_name: 'AttendWise',
         description: 'Open-source, duration-weighted college attendance tracker for students.',
-        theme_color: '#2563eb',
-        background_color: '#f8fafc',
+        theme_color: '#3544d6',
+        background_color: '#f6f7fb',
         display: 'standalone',
         start_url: '.',
         icons: [

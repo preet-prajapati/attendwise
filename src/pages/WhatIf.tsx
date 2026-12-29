@@ -5,6 +5,7 @@
  * duration weighting, per-subject policy overrides, cancellations and the
  * "only unmarked sessions" rule.
  */
+import { DeskCalendar } from '../components/DeskCalendar';
 import { useMemo, useState } from 'react';
 import { useApp, useDerived } from '../state';
 import { forecastSlots } from '../core/planner';
@@ -102,11 +103,15 @@ export function WhatIf() {
   return (
     <div className="page-wrap" style={{ maxWidth: 860 }}>
       <h1>What-if simulator</h1>
-      <p className="hint">
-        Flip decisions on your upcoming classes and watch the projection move.
-        Everything here is deterministic math on your real timetable — nothing is
-        saved until you actually mark attendance.
-      </p>
+      <div className="stage setup-stage">
+        <div className="orbit"/>
+        <div className="hero-copy">
+          <span className="kicker">Current</span>
+          <div className="big-score">{current===null?'—':current.toFixed(1)+'%'}</div>
+          <p className="count-note">Change future classes to see the forecast. Your marks stay saved.</p>
+        </div>
+        <DeskCalendar title="Forecast" value={projected===null?'—':projected.toFixed(1)+'%'} percent={projected??0} good={projected===null || projected+1e-9>=threshold}/>
+      </div>
 
       <div className="card">
         <div className="flex-between" style={{ gap: 12, flexWrap: 'wrap' }}>
@@ -157,7 +162,7 @@ export function WhatIf() {
       {curve.length > 1 && (
         <div className="card mt">
           <h3 style={{ marginTop: 0 }}>Forecast — after each upcoming class</h3>
-          <LineChart
+          <LineChart target={threshold}
             labels={curveLabels}
             series={[{ name: 'Projected %', color: 'var(--primary)', values: curve }]}
           />

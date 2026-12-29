@@ -1,7 +1,7 @@
 {
   "name": "attendwise",
   "private": false,
-  "version": "2.0.0-beta.1",
+  "version": "2.0.0-beta.2",
   "description": "Open-source, multi-college, duration-weighted attendance tracker for students. Local-first PWA.",
   "type": "module",
   "scripts": {
@@ -17,13 +17,16 @@
     "@capacitor/filesystem": "8.0.0",
     "@capacitor/local-notifications": "8.0.0",
     "@capacitor/share": "8.0.0",
+    "@fontsource-variable/manrope": "5.2.6",
     "dexie": "^4.0.11",
     "fflate": "0.8.4",
+    "lucide-react": "0.545.0",
     "pdfjs-dist": "5.4.624",
     "qrcode": "1.5.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "tesseract.js": "^7.0.0"
+    "tesseract.js": "^7.0.0",
+    "three": "0.180.0"
   },
   "devDependencies": {
     "@capacitor/cli": "8.7.2",
@@ -31,6 +34,7 @@
     "@types/qrcode": "1.5.5",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
+    "@types/three": "0.180.0",
     "@vitejs/plugin-react": "^5.0.0",
     "fake-indexeddb": "6.2.4",
     "typescript": "^5.6.3",

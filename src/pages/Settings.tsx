@@ -28,6 +28,7 @@ export function Settings() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [section,setSection] = useState('Overview');
   const [aiOpen, setAiOpen] = useState(false);
 
   const [profile, setProfile] = useState(() => ({
@@ -103,7 +104,17 @@ export function Settings() {
 
   return (
     <>
-      <h1 style={{ fontSize: '1.2rem' }}>Profile</h1>
+      <div className="page-title"><h1>Profile</h1></div>
+      <section className="identity">
+        <span>{data.profile.name[0]?.toUpperCase()}</span>
+        <div><h2>{data.profile.name}</h2>
+          <div>{data.profile.college || data.profile.course || 'Student'} · {data.policy.minPercent}% target</div></div>
+      </section>
+      <div className="day-filters">
+        {['Overview','Rules','App','Data'].map(tab=>
+          <button key={tab} onClick={()=>setSection(tab)} aria-pressed={section===tab}>{tab}</button>)}
+      </div>
+      <div hidden={section!=='Overview'}>
       <Pro />
       <Cloud />
 
@@ -130,6 +141,8 @@ export function Settings() {
         <button className="btn primary small" onClick={() => void saveProfile()}>Save profile</button>
       </div>
 
+      </div>
+      <div hidden={section!=='Rules'}>
       <div className="card">
         <h2>Attendance rules</h2>
         <p className="hint">Thresholds define colour bands in this app. They are informational —
@@ -199,6 +212,8 @@ export function Settings() {
         </div>
       </div>
 
+      </div>
+      <div hidden={section!=='App'}>
       <div className="card">
         <h2>Appearance & notifications</h2>
         {pro && <label className="field"><span>Accent theme</span>
@@ -284,6 +299,8 @@ export function Settings() {
         </p>
       </div>
 
+      </div>
+      <div hidden={section!=='Data' && section!=='Overview'}>
       <div className="card">
         <h2>Data</h2>
         <div className="btn-row">
@@ -328,7 +345,8 @@ export function Settings() {
         }}>Delete this profile & all data</button>
       </div>
 
-      {msg && <p className="small safe">{msg}</p>}
+      </div>
+      {msg && <p role="status" className="small safe">{msg}</p>}
       {err && <p className="error-text" role="alert">{err}</p>}
 
       {aiOpen && <AISettings onClose={() => setAiOpen(false)} />}

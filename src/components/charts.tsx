@@ -1,20 +1,21 @@
 /** Lightweight, accessible SVG charts. No chart dependency. */
 
-export function BarChart({ data, height = 150, color = 'var(--primary)', formatValue }: {
+export function BarChart({ data, height = 150, color = 'var(--primary)', formatValue, target=75 }: {
+  target?: number | null;
   data: Array<{ label: string; value: number | null }>;
   height?: number;
   color?: string;
   formatValue?: (v: number) => string;
 }) {
   const W = 320;
-  const max = Math.max(100, ...data.map((d) => d.value ?? 0));
+  const max = Math.max(target===null ? 1 : 100, ...data.map((d) => d.value ?? 0));
   const bw = W / data.length;
   return (
     <div>
       <svg viewBox={`0 0 ${W} ${height + 20}`} width="100%" role="img" aria-label="Bar chart">
         {data.map((d, i) => {
           const v = d.value;
-          const h = v === null ? 0 : Math.max(2, (v / max) * height);
+          const h = v === null ? 0 : (v / max) * height;
           const x = i * bw + bw * 0.18;
           return (
             <g key={i}>
@@ -27,16 +28,16 @@ export function BarChart({ data, height = 150, color = 'var(--primary)', formatV
             </g>
           );
         })}
-        {/* 75% reference line */}
-        <line x1={0} x2={W} y1={height - (75 / max) * height} y2={height - (75 / max) * height}
-          stroke="var(--amber)" strokeDasharray="4 4" strokeWidth={1} />
+        {target!==null && <line x1={0} x2={W} y1={height - (target / max) * height} y2={height - (target / max) * height}
+          stroke="var(--amber)" strokeDasharray="4 4" strokeWidth={1} />}
       </svg>
-      <div className="legend"><span style={{ color: 'var(--amber)' }}>-- required 75%</span></div>
+      {target!==null && <div className="legend"><span style={{ color: 'var(--amber)' }}>Target {target}%</span></div>}
     </div>
   );
 }
 
-export function LineChart({ series, labels, height = 150 }: {
+export function LineChart({ series, labels, height = 150, target=75 }: {
+  target?: number;
   series: Array<{ name: string; color: string; values: Array<number | null> }>;
   labels: string[];
   height?: number;
@@ -49,7 +50,7 @@ export function LineChart({ series, labels, height = 150 }: {
   return (
     <div>
       <svg viewBox={`0 0 ${W} ${height + 18}`} width="100%" role="img" aria-label="Trend chart">
-        <line x1={0} x2={W} y1={y(75)} y2={y(75)} stroke="var(--amber)" strokeDasharray="4 4" strokeWidth={1} />
+        <line x1={0} x2={W} y1={y(target)} y2={y(target)} stroke="var(--amber)" strokeDasharray="4 4" strokeWidth={1} />
         {series.map((s) => {
           const pts = s.values
             .map((v, i) => (v === null ? null : `${x(i)},${y(v)}`))
@@ -60,7 +61,7 @@ export function LineChart({ series, labels, height = 150 }: {
               strokeLinecap="round" strokeLinejoin="round" />
           );
         })}
-        {labels.map((l, i) => (
+        {labels.map((l, i) => i % Math.ceil(n/7) === 0 && (
           <text key={i} x={x(i)} y={height + 13} textAnchor="middle" fontSize={9} fill="var(--text-2)">{l}</text>
         ))}
       </svg>
