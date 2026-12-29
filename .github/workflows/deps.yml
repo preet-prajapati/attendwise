@@ -1,0 +1,28 @@
+name: Dependency maintenance
+on:
+  push:
+    paths: ['.github/workflows/deps.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm audit || true
+      - run: |
+          npm install --ignore-scripts --package-lock-only --no-audit @capacitor/android@8 @capacitor/core@8 @capacitor/local-notifications@8 @capacitor/share@8 @capacitor/filesystem@8 fflate@latest dexie@4
+          npm install -D --ignore-scripts --package-lock-only --no-audit @capacitor/cli@8 @playwright/test@latest vitest@4 vite@7 @vitejs/plugin-react@5 vite-plugin-pwa@1
+          npm audit fix --ignore-scripts --package-lock-only || true
+          npm audit || true
+      - name: Review dependency diff
+        run: |
+          git diff -- package.json
+          git diff -- package-lock.json
+      - run: npm ci && npm test && npm run build
