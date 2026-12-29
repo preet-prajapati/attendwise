@@ -50,7 +50,7 @@ export function Home() {
         <h1>{!totals.sessionsMarked ? 'Your first class awaits' : risk.length ?
           risk.length + (risk.length === 1 ? ' subject needs attention' : ' subjects need attention') : 'On track so far'}</h1>
         <div>Target {data.policy.minPercent}% · {totals.sessionsMarked} recorded</div>
-        <a href="#/whatif">Plan ahead →</a>
+        <a href="#/analytics">Plan leave →</a>
       </div>
       <Ring percent={totals.percent} size={106} label="overall" color={status === 'safe' ? '#6af3ce' : '#ffd390'}/>
     </section>

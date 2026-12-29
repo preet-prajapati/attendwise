@@ -144,6 +144,7 @@ export interface DaySchedule {
 
 /** Everything the calendar engine needs — assembled from the DB layer. */
 export interface CalendarConfig {
+  termEnd?: string;
   workingDays: Weekday[];      // normal working days (ISO)
   timetable: TimetableEntry[];
   events: CalendarEvent[];

@@ -2,6 +2,7 @@
  * Analytics (spec §8.4): trends, subject comparison, distribution, projections.
  * All charts come from the shared, dependency-free chart components.
  */
+import { LeavePlanner } from '../components/LeavePlanner';
 import { useState } from 'react';
 import { useApp, useDerived } from '../state';
 import { toCalendarConfig } from '../core/db';
@@ -68,6 +69,7 @@ export function Analytics() {
 
   return (
     <>
+      <LeavePlanner />
       <div className="card">
         <div className="flex-between"><h2>Logged classes</h2><a href="#/whatif">Simulate classes</a></div>
         <div className="stat-grid">
@@ -163,7 +165,7 @@ export function Analytics() {
                       {s.verdict === 'eligible' ? '—'
                         : s.unreachable ? <span className="badge defaulter">not reachable</span>
                         : s.unitsToEligible === 0 ? '—'
-                        : `${s.unitsToEligible} more class${s.unitsToEligible === 1 ? '' : 'es'}`}
+                        : `${s.unitsToEligible} more units`}
                     </td>
                   </tr>
                 ))}
@@ -177,7 +179,7 @@ export function Analytics() {
         </p>
       </div>
 
-      <div className="card">
+      {policy.overallMethod === 'total_units' && <div className="card">
         <h2>Projection scenarios <span className="badge info">informational</span></h2>
         <div className="stat-grid">
           <Stat value={totals.percent === null ? '—' : `${totals.percent.toFixed(1)}%`} label="Current" />
@@ -197,7 +199,7 @@ export function Analytics() {
             color={missTwo.percent !== null && missTwo.percent < policy.defaulterPercent ? 'var(--red)' : 'var(--amber)'}
           />
         </div>
-      </div>
+      </div>}
     </>
   );
 }

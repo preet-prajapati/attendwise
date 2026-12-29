@@ -12,6 +12,7 @@ import type {
 import { uid } from './types';
 
 export interface AppConfig {
+  termEnd?: string;
   profileId: string;
   workingDays: Weekday[];
   collegeOpenMin: number;
@@ -150,6 +151,7 @@ export function toCalendarConfig(d: {
   cancellations: SessionCancellation[]; subjects: Subject[];
 }): CalendarConfig {
   return {
+    termEnd: d.config.termEnd,
     workingDays: d.config.workingDays,
     timetable: d.timetable,
     events: d.events,

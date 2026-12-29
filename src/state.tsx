@@ -66,6 +66,7 @@ export interface MarkInput {
 }
 
 interface CalendarConfigShape {
+  termEnd?: string;
   workingDays: Weekday[];
   timetable: TimetableEntry[];
   events: CalendarEvent[];
@@ -139,6 +140,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     data,
     profiles,
     calendar: data ? {
+      termEnd: data.config.termEnd,
       workingDays: data.config.workingDays,
       timetable: data.timetable,
       events: data.events,

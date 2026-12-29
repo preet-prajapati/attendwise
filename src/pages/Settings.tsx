@@ -164,6 +164,9 @@ export function Settings() {
 
       <div className="card">
         <h2>Working days</h2>
+        <label className="field"><span>Last teaching day (optional)</span>
+          <input type="date" value={cfg.termEnd ?? ''} onChange={e=>void updateConfig({termEnd:e.target.value || undefined})}/>
+        </label>
         <div className="checkbox-row" style={{ flexWrap: 'wrap' }}>
           {ALL_DAYS.map((d) => (
             <label key={d}>

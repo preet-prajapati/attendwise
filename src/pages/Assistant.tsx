@@ -4,6 +4,8 @@
  * built-in rule engine, and AI text that invents numbers is refused.
  */
 import { useEffect, useRef, useState } from 'react';
+import { planLeave,forecastSlots,horizon } from '../core/planner';
+import { todayISO,addDaysISO } from '../core/calendar';
 import { useApp } from '../state';
 import { askAssistant, localAnswer, buildFactsPacket } from '../ai/assistant';
 import type { AssistantReply } from '../ai/assistant';
@@ -19,6 +21,8 @@ const SUGGESTIONS = [
   'Can I miss tomorrow\u2019s classes?',
   'How many classes must I attend to reach 80%?',
   'Which subject is most at risk?',
+  'What if I miss every Saturday?',
+  'Can I take a 5-day vacation?',
   'Create a recovery plan.',
   'Explain my exam eligibility.',
   'Am I on a good attendance streak?',
@@ -64,6 +68,18 @@ export function Assistant() {
     setBusy(true);
     setMsgs((m) => [...m, { role: 'user', text: q }, { role: 'assistant', text: '', streaming: true }]);
     try {
+      const saturday = /every saturday|all saturdays/i.test(q);
+      const vacation = q.match(/(\d+)\s*[- ]?day[s]?\s+(?:vacation|holiday|leave)/i);
+      if (saturday || vacation || (/tomorrow/i.test(q) && /skip|miss|leave/i.test(q))) {
+        const first = addDaysISO(todayISO(),1);
+        const last = saturday ? horizon(data) : addDaysISO(first,Math.max(0,Number(vacation?.[1] ?? 1)-1));
+        const rows = planLeave(data,forecastSlots(data),first,last,saturday);
+        const answer = last>horizon(data) || last<first ? 'Outside your forecast. Check semester dates in Profile.' :
+          'From '+first+' to '+last+(saturday?' (Saturdays only)':'')+', assuming you attend other future classes. '+
+          (rows.length ? rows.map(r=>r.name+' · '+r.missed.length+' missed, '+r.after.toFixed(1)+'% at the end, lowest '+r.lowest.toFixed(1)+'% against '+r.threshold+'% required.').join(' ') : 'No upcoming classes affected.');
+        setMsgs(m=>[...m.slice(0,-1),{role:'assistant',text:answer,local:true}]);
+        return;
+      }
       const reply: AssistantReply = await askAssistant({
         question: q,
         profile: data,

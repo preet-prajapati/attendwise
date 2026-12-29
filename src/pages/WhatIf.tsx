@@ -7,10 +7,11 @@
  */
 import { useMemo, useState } from 'react';
 import { useApp, useDerived } from '../state';
+import { forecastSlots } from '../core/planner';
 import { toCalendarConfig } from '../core/db';
 import { todayISO, upcomingSessions } from '../core/calendar';
 import {
-  simulateSubject, safeAbsences, recoveryUnits, forecastCurve,
+  simulateSubject, recoveryPlan, sessionWeight, forecastCurve,
   subjectBreakdown, type SessionDecision, type UnitTotals,
 } from '../core/engine';
 import { StatusBadge, Empty } from '../components/ui';
@@ -28,8 +29,7 @@ export function WhatIf() {
   const derived = useMemo(() => {
     if (!data) return null;
     const cfg = toCalendarConfig(data);
-    const upcoming = upcomingSessions(cfg, data.records, today, 120)
-      .filter((s) => !s.cancelled && !s.record); // unmarked future sessions only
+    const upcoming = forecastSlots(data);
     const breakdown = subjectBreakdown(data.records, data.policy, data.subjects);
     return { cfg, upcoming, breakdown };
   }, [data, today]);
@@ -64,9 +64,6 @@ export function WhatIf() {
     attendedUnits: totals?.attendedUnits ?? 0,
     conductedUnits: totals?.conductedUnits ?? 0,
   };
-  const needed = recoveryUnits(currentTotals.attendedUnits, currentTotals.conductedUnits, threshold);
-  const safe = safeAbsences(currentTotals.attendedUnits, currentTotals.conductedUnits, threshold);
-
   const baseTotals: UnitTotals = {
     attendedUnits: currentTotals.attendedUnits,
     conductedUnits: currentTotals.conductedUnits,
@@ -75,6 +72,14 @@ export function WhatIf() {
     sessionsPending: totals?.sessionsPending ?? 0,
     absences: totals?.absences ?? 0,
   };
+  const recovery = recoveryPlan(baseTotals,sessions,policy,threshold);
+  const needed = recovery.achievable ? recovery.sessionsNeeded.length : Infinity;
+  let safe = 0, conducted = currentTotals.conductedUnits;
+  for(const s of sessions) {
+    conducted += sessionWeight(s.durationMinutes,policy);
+    if(currentTotals.attendedUnits*100/conducted+1e-9<threshold) break;
+    safe++;
+  }
   const curve = forecastCurve(baseTotals, sessions, effectiveDecisions, policy);
   const curveLabels = sessions.map((s) => s.date.slice(5));
 
@@ -107,7 +112,7 @@ export function WhatIf() {
         <div className="flex-between" style={{ gap: 12, flexWrap: 'wrap' }}>
           <label className="field" style={{ margin: 0, minWidth: 220 }}>
             <span>Subject</span>
-            <select value={activeId} onChange={(e) => { setSubjectId(e.target.value); setDecisions([]); }}>
+            <select value={activeId} onChange={(e) => { setSubjectId(e.target.value); setTarget(null); setDecisions([]); }}>
               {options.map((o) => (
                 <option key={o.subjectId} value={o.subjectId}>{o.subjectName}</option>
               ))}
@@ -145,7 +150,7 @@ export function WhatIf() {
         </div>
         <div className="stat">
           <div className="value">{safe === 0 ? '0' : safe === Infinity ? '∞' : safe}</div>
-          <div className="label">Safe absences left</div>
+          <div className="label">Next classes you can miss consecutively</div>
         </div>
       </div>
 

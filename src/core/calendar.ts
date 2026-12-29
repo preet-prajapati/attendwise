@@ -137,6 +137,7 @@ export function expandOneDay(
     holidayReason: info.holidayReason,
     sessions: [],
   };
+  if (config.termEnd && date > config.termEnd) return { ...day, isWorkingDay:false,holidayReason:'Semester ended' };
   if (!info.isWorkingDay) return day;
 
   const entries = entriesForDate(config.timetable, date)
