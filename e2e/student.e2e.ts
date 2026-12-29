@@ -1,0 +1,55 @@
+import { test, expect } from '@playwright/test';
+
+test('mobile semester setup, repeated lectures, quick marks, backup and offline reload',async ({page,context})=>{
+  const errors:string[] = [];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.clock.setFixedTime(new Date('2026-01-05T14:00:00'));
+  await page.goto('/');
+  const press = async (name:RegExp) => page.getByRole('button',{name}).click();
+  const tab = async (name:string) => page.getByRole('navigation').getByText(name,{exact:true}).click();
+  await press(/Set up schedule/);
+  await press(/CSV \/ Excel/);
+  await page.getByRole('dialog').locator('textarea').fill('Mon,09:00,10:00,Math\nMon,11:00,12:00,Math');
+  await press(/Import 2 slot/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await tab('Home');
+  await press(/Mark all 2 completed/);
+  await expect(page.getByText('2 marked present')).toBeVisible();
+  await press(/^Undo$/);
+  await expect(page.getByText('Undone')).toBeVisible();
+  await page.getByRole('button',{name:'Absent',exact:true}).first().click();
+  await expect(page.getByText('1 marked absent')).toBeVisible();
+  await press(/^Present$/);
+  await expect(page.getByText('1 marked present')).toBeVisible();
+  await expect(page.locator('a.lesson')).toHaveCount(1);
+  await expect(page.locator('a.lesson')).toContainText('50.0%');
+  await page.locator('a.lesson').click();
+  await expect(page.getByText('Upcoming sessions',{exact:true})).toBeVisible();
+  await tab('Schedule');
+  await press(/Import college attendance/);
+  await page.getByRole('dialog').locator('textarea').fill('Math 7/10');
+  await press(/Use reviewed totals/);
+  await tab('Home');
+  await expect(page.locator('a.lesson')).toContainText('70.0%');
+  await expect(page.locator('a.lesson')).toContainText('Attend next 2');
+  await tab('Profile');
+  const download = page.waitForEvent('download');
+  await press(/Backup JSON/);
+  const file = await download;
+  await page.locator('input[accept*=".json"]').setInputFiles((await file.path())!);
+  await expect(page.getByText(/Backup restored as a new profile/)).toBeVisible();
+  await press(/^Switch$/);
+  await tab('Home');
+  await expect(page.locator('a.lesson')).toContainText('70.0%');
+  await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
+  await page.reload();
+  await expect(page.locator('a.lesson')).toContainText('70.0%');
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator('a.lesson')).toContainText('70.0%');
+  for(const name of ['Schedule','Attendance','Insights','Profile','Home']){
+    await tab(name);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),name).toBe(true);
+  }
+  expect(errors).toEqual([]);
+});
