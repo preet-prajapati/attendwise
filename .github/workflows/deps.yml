@@ -17,8 +17,8 @@ jobs:
           node-version: 22
       - run: npm audit || true
       - run: |
-          npm install --ignore-scripts --package-lock-only --no-audit @capacitor/android@8 @capacitor/core@8 @capacitor/local-notifications@8 @capacitor/share@8 @capacitor/filesystem@8 fflate@latest dexie@4
-          npm install -D --ignore-scripts --package-lock-only --no-audit @capacitor/cli@8 @playwright/test@latest vitest@4 vite@7 @vitejs/plugin-react@5 vite-plugin-pwa@1
+          npm pkg set "dependencies.@capacitor/core=8.7.2" "dependencies.@capacitor/android=8.7.2" "devDependencies.@capacitor/cli=8.7.2" "dependencies.fflate=0.8.4" "devDependencies.vitest=^4.1.12" "devDependencies.vite=^7.0.0" "devDependencies.@vitejs/plugin-react=^5.0.0" "devDependencies.vite-plugin-pwa=^1.0.0"
+          npm install --ignore-scripts --package-lock-only --no-audit
           npm audit fix --ignore-scripts --package-lock-only || true
           npm audit || true
       - name: Review dependency diff
