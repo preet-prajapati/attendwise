@@ -4,6 +4,14 @@
 
 An offline-first student attendance planner for Android and the web. No account or AI key is needed for core tracking.
 
+<p>
+  <img src="docs/previews/welcome.jpg" width="30%" alt="Set a target on the 3D calendar">
+  <img src="docs/previews/home.jpg" width="30%" alt="Swipe the week and mark today's classes">
+  <img src="docs/previews/schedule.jpg" width="30%" alt="Review the timetable or import classes">
+</p>
+
+These phone previews use a fictional timetable.
+
 ## Try the 3D calendar
 
 Drag the calendar to turn it or tap to spin it back to the front. On a keyboard, use the arrow keys and Enter. Pause stops the idle movement across visits. The calendar follows your device’s reduced motion preference and falls back to a CSS version when WebGL 2 is unavailable.

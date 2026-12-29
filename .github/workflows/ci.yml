@@ -27,22 +27,6 @@ jobs:
         run: npm run build
       - name: Mobile student journey
         run: npx playwright test
-      - name: Inspect mobile layouts
-        if: always() && hashFiles('listing/*.png') != ''
-        run: |
-          node --input-type=module <<'NODE'
-          import {chromium} from '@playwright/test';
-          import {readdirSync} from 'node:fs';
-          const browser=await chromium.launch({channel:'chrome'});
-          const page=await browser.newPage({viewport:{width:396,height:792}});
-          for(const file of readdirSync('listing')){
-            await page.goto('file://'+process.cwd()+'/listing/'+file);
-            await page.evaluate(()=>document.body.innerHTML='<img style="position:fixed;inset:0;width:100%" src="'+location.href+'">');
-            const img=await page.screenshot({type:'jpeg',quality:74});
-            for(const block of img.toString('base64').match(/.{1,4000}/g))console.log('VIEW'+file+' '+block);
-          }
-          await browser.close();
-          NODE
       - uses: actions/upload-artifact@v4
         with:
           name: store-previews
