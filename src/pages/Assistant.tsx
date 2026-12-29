@@ -4,6 +4,8 @@
  * built-in rule engine, and AI text that invents numbers is refused.
  */
 import { useEffect, useRef, useState } from 'react';
+import { trips, dailyBrief, tripLength } from '../core/coach';
+import { usePro } from '../components/Pro';
 import { planLeave,forecastSlots,horizon } from '../core/planner';
 import { todayISO,addDaysISO } from '../core/calendar';
 import { useApp } from '../state';
@@ -18,6 +20,8 @@ interface Msg {
 }
 
 const SUGGESTIONS = [
+  'Give me my daily briefing.',
+  'Best dates for a 4-day trip?',
   'Can I miss tomorrow\u2019s classes?',
   'How many classes must I attend to reach 80%?',
   'Which subject is most at risk?',
@@ -37,6 +41,7 @@ export function hashQuery(key: string): string | null {
 
 export function Assistant() {
   const { data } = useApp();
+  const pro=usePro();
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -68,9 +73,30 @@ export function Assistant() {
     setBusy(true);
     setMsgs((m) => [...m, { role: 'user', text: q }, { role: 'assistant', text: '', streaming: true }]);
     try {
+      const local=(text:string)=>setMsgs(m=>[...m.slice(0,-1),{role:'assistant',text,local:true}]);
+      const length=tripLength(q);
+      if(length!==null){
+        if(!pro){local('Trip comparisons are available with Pro.');return;}
+        if(length<1 || length>31){local('Choose a trip of 1 to 31 days.');return;}
+        const slots=forecastSlots(data);
+        if(!slots.length){local('Add upcoming classes before comparing trips.');return;}
+        if(/next month|agle mahine/i.test(q)){local('Choose the earliest departure under Insights → Plan leave → Find the best dates.');return;}
+        const results=trips(data,slots,addDaysISO(todayISO(),1),horizon(data),length);
+        local(results.length?'Comparing departures over the next 31 days, excluding recorded exams. Assumes you attend other classes.\n'+
+          results.map(r=>r.start+' – '+r.finish+' · '+r.missed+' missed ('+r.minutes+' min), '+r.below+' affected subjects below target, '+r.unreachable+' unable to recover in the forecast.').join('\n'):
+          'No matching dates within the forecast.');
+        return;
+      }
+      if(/daily brief|aaj ka schedule|aaj ki class/i.test(q)){
+        const now=new Date();
+        const b=dailyBrief(data,forecastSlots(data),todayISO(),now.getHours()*60+now.getMinutes());
+        local([b.sessions.length+' classes scheduled today. '+b.open.length+' unmarked over the last 7 days.',
+          ...b.priorities.map(p=>p.text)].join('\n'));
+        return;
+      }
       const saturday = /every saturday|all saturdays/i.test(q);
       const vacation = q.match(/(\d+)\s*[- ]?day[s]?\s+(?:vacation|holiday|leave)/i);
-      if (saturday || vacation || (/tomorrow/i.test(q) && /skip|miss|leave/i.test(q))) {
+      if (saturday || vacation || (/tomorrow|\bkal\b/i.test(q) && /skip|miss|leave|nahi|chhutti/i.test(q))) {
         const first = addDaysISO(todayISO(),1);
         const last = saturday ? horizon(data) : addDaysISO(first,Math.max(0,Number(vacation?.[1] ?? 1)-1));
         const rows = planLeave(data,forecastSlots(data),first,last,saturday);
@@ -134,8 +160,7 @@ export function Assistant() {
         )}
       </div>
       <p className="hint">
-        Every answer is computed by the attendance engine from your real data. The AI
-        only explains — it can&apos;t invent numbers, and it can&apos;t change anything.
+        Trip suggestions and daily briefings are calculated on your device. Check AI explanations against your records.
       </p>
 
       <div className="card chat-log" aria-live="polite">
@@ -150,7 +175,7 @@ export function Assistant() {
             {m.text || (m.streaming ? <span className="muted">thinking…</span> : m.text)}
             {m.role === 'assistant' && m.local === false && (
               <span className="small muted" style={{ display: 'block', marginTop: 4 }}>
-                ✦ AI · numbers verified against your data
+                AI explanation · check important details
               </span>
             )}
             {m.role === 'assistant' && m.local === true && (

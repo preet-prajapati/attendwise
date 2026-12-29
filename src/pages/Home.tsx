@@ -1,4 +1,5 @@
 import { ArrowRight, Ban, Check, ChevronRight, CircleCheck, Clock3, Flame, X } from 'lucide-react';
+import { Briefing } from '../components/Coach';
 import { ForecastCard } from '../components/ForecastCard';
 import { useEffect, useState } from 'react';
 import { forecastSlots,horizon } from '../core/planner';
@@ -60,7 +61,7 @@ export function Home() {
       <div><div className="kicker">{now.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})}</div>
         <h1>Good {hour<12?'morning':hour<17?'afternoon':'evening'}{name && name!=='Student'?', '+name:''}</h1>
       </div>
-      <span className="streak" title={'Best streak • '+streak.longest+' days'}><Flame size={18}/>{streak.current} day{streak.current===1?'':'s'}</span>
+      <Briefing data={data} slots={upcoming} minute={minutes}/>
     </div>
     <div className={'dashboard'+(day.sessions.length?' has-agenda':'')}>
     <div className="overview-col">
@@ -133,7 +134,7 @@ export function Home() {
     <div className="shortcuts">
       <a href="#/analytics/leave">Plan leave <ArrowRight size={17}/></a>
       <a href="#/whatif">Simulator <ArrowRight size={17}/></a>
-      <span className="hint">Best streak · {streak.longest} days</span>
+      <span className="hint">Current streak · {streak.current} days · Best {streak.longest} days</span>
     </div>
     </div>
   </>;

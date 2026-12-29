@@ -6,10 +6,10 @@
  * "only unmarked sessions" rule.
  */
 import { DeskCalendar } from '../components/DeskCalendar';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useApp, useDerived } from '../state';
 import { forecastSlots } from '../core/planner';
-import { toCalendarConfig } from '../core/db';
+import { policyForSubject, computeTotals } from '../core/engine';
 import { todayISO, upcomingSessions } from '../core/calendar';
 import {
   simulateSubject, recoveryPlan, sessionWeight, forecastCurve,
@@ -21,19 +21,32 @@ import { LineChart } from '../components/charts';
 export function WhatIf() {
   const { data } = useApp();
   const d = useDerived();
-  const [subjectId, setSubjectId] = useState<string>('');
-  const [decisions, setDecisions] = useState<SessionDecision[]>([]);
+  const [subjectId, setSubjectId] = useState(()=>new URLSearchParams(location.hash.split('?')[1]).get('subject') || '');
+  const [clock,tick]=useState(0);
+  useEffect(()=>{
+    const refresh=()=>tick(v=>v+1);
+    const timer=setInterval(refresh,30000);
+    window.addEventListener('focus',refresh);
+    return ()=>{clearInterval(timer);window.removeEventListener('focus',refresh);};
+  },[]);
+  const [choices,saveChoices]=useState<Record<string,SessionDecision>>({});
   const [target, setTarget] = useState<number | null>(null);
 
   const today = todayISO();
 
   const derived = useMemo(() => {
     if (!data) return null;
-    const cfg = toCalendarConfig(data);
     const upcoming = forecastSlots(data);
     const breakdown = subjectBreakdown(data.records, data.policy, data.subjects);
-    return { cfg, upcoming, breakdown };
-  }, [data, today]);
+    const known=new Set(breakdown.map(b=>b.subjectId));
+    for(const slot of upcoming){
+      if(known.has(slot.subjectId)) continue;
+      known.add(slot.subjectId);
+      const policy=policyForSubject(data.subjects.find(s=>s.id===slot.subjectId),data.policy);
+      breakdown.push({...computeTotals([],policy),subjectId:slot.subjectId,subjectName:slot.subjectName,effectivePolicy:policy});
+    }
+    return { upcoming, breakdown };
+  }, [data, today, clock]);
 
   if (!data || !d || !derived) return null;
 
@@ -50,12 +63,9 @@ export function WhatIf() {
   const policy = totals?.effectivePolicy ?? data.policy;
   const threshold = target ?? policy.minPercent;
 
-  // Re-align decisions when the subject or session list changes.
-  const effectiveDecisions: SessionDecision[] =
-    decisions.length === sessions.length
-      ? decisions
-      : sessions.map(() => 'present');
-
+  // Keep decisions attached to session IDs as the forecast window moves.
+  const effectiveDecisions=sessions.map(s=>choices[s.id]??'present');
+  const setDecisions=(items:SessionDecision[])=>saveChoices(Object.fromEntries(items.map((v,i)=>[sessions[i].id,v])));
   const recordsForSubject = data.records.filter((r) => r.subjectId === activeId);
   const simulated = simulateSubject(recordsForSubject, policy, sessions, effectiveDecisions);
   const current = totals?.percent ?? null;
@@ -191,7 +201,7 @@ export function WhatIf() {
               <div className="seg" role="group" aria-label={`Decision for ${s.date}`}>
                 {(['present', 'partial', 'absent'] as const).map((v) => (
                   <button
-                    key={v}
+                    key={v} aria-label={v}
                     className={`seg-btn ${effectiveDecisions[i] === v ? 'on' : ''} ${v}`}
                     aria-pressed={effectiveDecisions[i] === v}
                     onClick={() => setDecision(i, v)}

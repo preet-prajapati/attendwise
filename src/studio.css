@@ -345,3 +345,20 @@ summary { cursor:pointer; }
   *,*::before,*::after { transition:none !important; animation:none !important; }
   .pause { display:none; }
 }
+
+.greeting { flex-wrap:wrap; }
+.greeting>div:first-child { min-width:0; flex:1; }
+.brief-btn { display:flex; align-items:center; gap:6px; padding:9px 11px; border-radius:16px; background:var(--primary-soft); color:var(--primary); border:none; font-weight:780; font-size:.77rem; min-height:42px; }
+.brief-btn[aria-expanded=true] svg:last-child { transform:rotate(180deg); }
+.brief-body,.trip-finder { background:var(--surface); border-radius:20px; padding:16px; font-size:.87rem; flex-basis:100%; }
+.brief-body a { display:block; padding:12px 0; border-top:1px solid var(--border); }
+.brief-body a svg,.trip-option svg { vertical-align:middle; }
+.trip-finder { background:var(--surface-2); margin:12px 0; padding:10px; }
+.trip-finder .brief-btn,.trip-option { width:100%; justify-content:center; }
+.trip-option { background:var(--surface); color:var(--text); border:1px solid var(--border); text-align:left; padding:13px; border-radius:16px; margin:4px 0; }
+.trip-option:hover { border-color:var(--primary); }
+.trip-option span { display:block; font-size:.79rem; margin-top:5px; }
+.trip-finder input[type=range] { height:32px; }
+.assistant-page .chip-row { display:flex; gap:6px; }
+.assistant-page .chip { min-height:40px; }
+@media(prefers-reduced-motion:no-preference){.brief-body,.trip-option {animation:enter .22s ease-out;}}

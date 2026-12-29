@@ -64,7 +64,7 @@ export function ForecastCard({data,totals,slots,day}:{
         disabled={active.length===1} value={n} onChange={e=>setCount(Number(e.target.value))}/>
       <div className="flex-between">
         <span>From {fromISO(active[0].date).toLocaleDateString(undefined,{month:'short',day:'numeric'})} · {fmtTime(active[0].startMin)}</span>
-        <a href="#/whatif">Full simulator <ArrowUpRight size={16}/></a>
+        <a href={'#/whatif?subject='+encodeURIComponent(id)}>Full simulator <ArrowUpRight size={16}/></a>
       </div>
     </section>}
   </section>;

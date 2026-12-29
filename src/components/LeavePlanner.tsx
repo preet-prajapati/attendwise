@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { TripFinder } from './Coach';
 import { usePro } from './Pro';
 import { useApp } from '../state';
 import { todayISO, addDaysISO } from '../core/calendar';
-import { planLeave, alternative, forecastSlots, horizon } from '../core/planner';
+import { planLeave, forecastSlots, horizon } from '../core/planner';
 import { fmtRange } from './ui';
 
 export function LeavePlanner() {
@@ -18,10 +19,10 @@ export function LeavePlanner() {
   const valid = !locked && !!from && from>=today && to>=from && to<=end;
   const slots = forecastSlots(data);
   const rows = valid ? planLeave(data,slots,from,to,saturday) : [];
-  const other = pro && valid && !saturday && alternative(slots,from,to,end);
   return <section className="card">
     <h2>Leave planner</h2>
     <p className="hint">Forecast through {end}. Assumes attendance at all other upcoming classes. Past pending classes are excluded. Nothing is recorded.</p>
+    {pro && slots.length>0 && <TripFinder data={data} slots={slots} end={end} choose={(a,b)=>{setFrom(a);setTo(b);toggle(false);}}/>}
     <div className="form-grid">
       <label className="field"><span>First day</span><input type="date" value={from} min={today} max={end} onChange={e=>{setFrom(e.target.value); if(e.target.value>to) setTo(e.target.value);}}/></label>
       <label className="field"><span>Last day</span><input type="date" value={to} min={from} max={end} onChange={e=>setTo(e.target.value)}/></label>
@@ -38,6 +39,5 @@ export function LeavePlanner() {
         <details><summary>View affected classes</summary>{r.missed.map(s=><p key={s.id}>{s.date} · {fmtRange(s.startMin,s.endMin)}</p>)}</details>
       </div>
     </div>)}
-    {other && <button className="btn mt" onClick={()=>{setFrom(other.start);setTo(other.finish);}}>Try {other.start} – {other.finish} · {other.count} missed</button>}
   </section>;
 }
