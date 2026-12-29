@@ -4,10 +4,10 @@
  * text goes through the SAME pure, tested parser and row-import pipeline as
  * the CSV dialog (core/imageImport -> useRowImport).
  */
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../state';
 import { importableRows, parseOcrText } from '../core/imageImport';
-import type { CsvRow } from '../core/csvImport';
+import { parseTimetableCSV, type CsvRow } from '../core/csvImport';
 import { todayISO, weekdayName } from '../core/calendar';
 import { fmtMin } from '../core/types';
 import { Modal } from './ui';
@@ -18,6 +18,11 @@ export function OcrImportDialog({ onClose }: { onClose: () => void }) {
   const { run: runImport } = useRowImport();
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [progress, setProgress] = useState<number | null>(null); // null = idle
+  const [grid,setGrid]=useState(false);
+  const [notes,setNotes]=useState<string[]>([]);
+  const job=useRef<AbortController>();
+  useEffect(()=>()=>{job.current?.abort();},[]);
+  useEffect(()=>()=>{if(imageUrl)URL.revokeObjectURL(imageUrl);},[imageUrl]);
   const [text, setText] = useState('');
   const [effectiveFrom, setEffectiveFrom] = useState(todayISO());
   const [unresolvedMode, setUnresolvedMode] = useState<'create' | 'skip'>('create');
@@ -27,16 +32,17 @@ export function OcrImportDialog({ onClose }: { onClose: () => void }) {
   const galleryRef = useRef<HTMLInputElement>(null);
 
   const rows = useMemo(
-    () => (text.trim() ? parseOcrText(text, data?.subjects ?? []) : []),
-    [text, data?.subjects],
+    () => (text.trim() ? (grid?parseTimetableCSV:parseOcrText)(text, data?.subjects ?? []) : []),
+    [grid,text, data?.subjects],
   );
   const good = importableRows(rows);
   const errors = rows.filter((r) => r.error);
-  const unresolved = good.filter((r) => !r.matchedSubjectId);
+  const unresolved = Array.from(new Set(good.filter(r=>!r.matchedSubjectId).map(r=>r.subjectName?.toLowerCase())));
+  const count=unresolvedMode==='create'?good.length:good.filter(r=>r.matchedSubjectId).length;
 
   const onPickFile = async (file: File) => {
     setErr(null);
-    if (imageUrl) URL.revokeObjectURL(imageUrl);
+    setGrid(false);setNotes([]);setEffectiveFrom(todayISO());
     const isPdf = /\.pdf$/i.test(file.name);
     setImageUrl(isPdf ? null : URL.createObjectURL(file));
     setText('');
@@ -47,27 +53,14 @@ export function OcrImportDialog({ onClose }: { onClose: () => void }) {
         setText(await (await import('../core/documents')).readPdf(file));
         return;
       }
-      // Lazy-load so the OCR engine only ships to users who press the button.
-      const { createWorker } = await import('tesseract.js');
-      const worker = await createWorker('eng', 1, {
-        logger: (m: { progress: number; status: string }) => {
-          if (m.status === 'recognizing text') setProgress(m.progress);
-        },
-      });
-      try {
-        const { data: result } = await worker.recognize(file);
-        setText(result.text ?? '');
-      } finally {
-        await worker.terminate();
-      }
+      const controller=new AbortController();
+      job.current=controller;
+      const {scan}=await import('../core/scan');
+      const result=await scan(file,setProgress,controller.signal);
+      setGrid(result.grid);setText(result.text);setNotes(result.notes);
+      if(result.effective) setEffectiveFrom(result.effective);
     } catch (e) {
-      setErr(
-        /fetch|network|http/i.test((e as Error).message)
-          ? 'Could not load the OCR engine. The first run needs an internet '
-            + 'connection once (it is then cached offline); everything else '
-            + 'stays on your device.'
-          : `OCR failed: ${(e as Error).message}`,
-      );
+      setErr('Could not read this file. '+(e as Error).message);
     } finally {
       setBusy(false);
       setProgress(null);
@@ -76,6 +69,7 @@ export function OcrImportDialog({ onClose }: { onClose: () => void }) {
 
   const doImport = async () => {
     setErr(null);
+    if(!effectiveFrom || (grid && errors.length)) return;
     const importable = unresolvedMode === 'create'
       ? good
       : good.filter((r) => r.matchedSubjectId);
@@ -103,10 +97,8 @@ export function OcrImportDialog({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Modal title="Photo or text PDF" onClose={onClose}>
-      <p className="hint">Take or choose a clear photo of the printed timetable.
-        Recognition happens <strong>on this device</strong> — the image is never
-        uploaded. Check the preview and fix any garbled rows before importing.</p>
+    <Modal title="Scan timetable" onClose={onClose}>
+      <p className="hint">Choose a straight screenshot with weekday rows and time columns, or a text PDF. English OCR runs on this device without an API key. Check all times and subjects before saving.</p>
 
       <div className="btn-row">
         <button className="btn small" disabled={busy}
@@ -147,6 +139,9 @@ export function OcrImportDialog({ onClose }: { onClose: () => void }) {
         </div>
       )}
 
+      {grid && <div className="notice info">Grid detected · {good.length} slots · {good.reduce((n,r)=>n+r.endMin!-r.startMin!,0)/60} hours
+        <div className="small">Check the day, start, end, subject, code and room on each line. Delete unwanted lines.</div></div>}
+      {notes.map(note=><p className="hint" key={note}>{note}</p>)}
       {text && (
         <textarea
           rows={5}
@@ -174,7 +169,7 @@ export function OcrImportDialog({ onClose }: { onClose: () => void }) {
         <div className="card" style={{ maxHeight: 240, overflowY: 'auto', padding: 8 }}>
           <p className="small muted" style={{ margin: '0 0 6px' }}>
             Preview: {good.length} row{good.length === 1 ? '' : 's'} ready
-            {errors.length > 0 && `, ${errors.length} with errors (skipped)`}
+            {errors.length > 0 && ' · '+errors.length+(grid?' need correction':' skipped')}
             {unresolved.length > 0 && ` · ${unresolved.length} new subject${unresolved.length === 1 ? '' : 's'}`}
           </p>
           <table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>
@@ -182,9 +177,9 @@ export function OcrImportDialog({ onClose }: { onClose: () => void }) {
               {rows.map((r) => (
                 <tr key={r.lineNo} style={{ opacity: r.error ? 0.55 : 1 }}>
                   <td style={{ padding: '2px 6px', whiteSpace: 'nowrap' }}>
-                    {r.dayOfWeek ? `${weekdayName(r.dayOfWeek).slice(0, 3)} ${fmtMin(r.startMin!)}–${fmtMin(r.endMin!)}` : `line ${r.lineNo}`}
+                    {r.dayOfWeek && r.startMin!==undefined && r.endMin!==undefined ? `${weekdayName(r.dayOfWeek).slice(0, 3)} ${fmtMin(r.startMin!)}–${fmtMin(r.endMin!)}` : `line ${r.lineNo}`}
                   </td>
-                  <td style={{ padding: '2px 6px' }}>{r.subjectName ?? r.subjectCode ?? '—'}</td>
+                  <td style={{ padding: '2px 6px' }}>{r.subjectName ?? r.subjectCode ?? '—'}<div className="hint">{r.room}</div></td>
                   <td style={{ padding: '2px 6px' }}>{statusOf(r)}</td>
                 </tr>
               ))}
@@ -196,7 +191,7 @@ export function OcrImportDialog({ onClose }: { onClose: () => void }) {
       {err && <p className="error-text" role="alert">{err}</p>}
       <div className="btn-row">
         <button className="btn primary"
-          disabled={busy || (progress !== null) || importableRows(rows).length === 0}
+          disabled={busy || !effectiveFrom || count===0 || (grid && errors.length>0)}
           onClick={() => void doImport()}>
           {busy && progress !== null ? 'Reading…'
             : busy ? 'Importing…'

@@ -30,8 +30,7 @@ export function Balances({close}:{close:()=>void}) {
     setBusy(true); setError('');
     try {
       if (file.size > 12*1024*1024) throw Error('Select a screenshot under 12 MB.');
-      const {createWorker} = await import('tesseract.js');
-      const worker = await createWorker('eng');
+      const worker = await (await import('../core/localOcr')).localWorker();
       try { setRaw((await worker.recognize(file)).data.text); }
       finally { await worker.terminate(); }
     } catch(e) { setError((e as Error).message); }
@@ -56,7 +55,7 @@ export function Balances({close}:{close:()=>void}) {
     finally { setBusy(false); }
   };
   return <Modal title="College attendance" onClose={close}>
-    <p>Paste totals or scan a screenshot on this device. Review each row before applying. The first scan needs internet to load OCR.</p>
+    <p>Paste totals or scan a screenshot on this device. Review each row before applying. English recognition runs locally.</p>
     <input type="file" aria-label="Attendance screenshot" accept="image/*" disabled={busy}
       onChange={e => { const f=e.target.files?.[0]; if(f) void scan(f); }}/>
     <label className="field mt"><span>Subject, attended, conducted</span>

@@ -151,7 +151,7 @@ export function Timetable() {
         <DeskCalendar title="My target" value={data.policy.minPercent+'%'} percent={data.policy.minPercent} good/>
       </div>}
       <div className="imports">
-        <button onClick={()=>setShowOcrImport(true)}><ScanLine/>Photo / PDF</button>
+        <button onClick={()=>setShowOcrImport(true)}><ScanLine/>Scan photo / PDF</button>
         <button onClick={()=>setShowImport(true)}><FileSpreadsheet/>CSV / Excel</button>
         <button onClick={()=>setShowAiImport(true)} title="Optional image import with your Gemini key"><WandSparkles/>Advanced AI</button>
         {data.subjects.some(s=>!s.archived)?
