@@ -3,6 +3,7 @@
  */
 import { useEffect, useState } from 'react';
 import { android, listenNative, syncNative } from './core/native';
+import { BillingSync, usePro } from './components/Pro';
 import { useApp } from './state';
 import { maybeNotifyToday, maybeWeeklySummary } from './core/notifications';
 import { Tour, isTourDone } from './components/Tour';
@@ -67,6 +68,13 @@ function ProfilePicker() {
 
 export default function App() {
   const { ready, data, theme, reload } = useApp();
+  const pro = usePro();
+  useEffect(()=>{
+    const apply = () => { document.documentElement.dataset.accent = pro ? localStorage.getItem('attendwise.accent') || '' : ''; };
+    apply();
+    window.addEventListener('accent',apply);
+    return ()=>window.removeEventListener('accent',apply);
+  },[pro]);
   const [nativeProblem,setNativeProblem] = useState(false);
   useEffect(() => listenNative(reload),[reload]);
   useEffect(() => {
@@ -147,6 +155,7 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      <BillingSync />
       <header className="app-header">
         <img className="logo" src="./favicon.svg" alt="" />
         <div>

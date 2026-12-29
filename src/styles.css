@@ -357,3 +357,12 @@ button:active { transform:scale(.98); }
   .actions .btn, .actions .mark-btn { padding:7px 9px; }
 }
 @media(prefers-reduced-motion:reduce){ *, *::before,*::after { animation:none !important; transition:none !important; } }
+
+:root[data-accent=iris] { --primary:#7044c7; --primary-soft:#ece5ff; }
+:root[data-accent=forest] { --primary:#096d5b; --primary-soft:#d8f7eb; }
+[data-accent=iris] .overview {background:linear-gradient(125deg,#30204e,#6542bb)}
+[data-accent=forest] .overview {background:linear-gradient(125deg,#073936,#086956)}
+[data-accent=iris] .btn.primary { background:#6843a7 }
+[data-accent=forest] .btn.primary { background:#096d5b }
+:root[data-theme=dark][data-accent=iris] { --primary:#c3abff; --primary-soft:#362956; }
+:root[data-theme=dark][data-accent=forest] { --primary:#81ebce; --primary-soft:#123b36; }

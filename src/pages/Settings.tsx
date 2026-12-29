@@ -4,6 +4,7 @@
  */
 import { android, nativePermission, nativeTest } from '../core/native';
 import { useRef, useState } from 'react';
+import { Pro, usePro } from '../components/Pro';
 import { useApp } from '../state';
 import { db } from '../core/db';
 import { restoreBackup } from '../core/restore';
@@ -22,6 +23,7 @@ const ALL_DAYS: Weekday[] = [1, 2, 3, 4, 5, 6, 7];
 
 export function Settings() {
   const { data, reload, theme, setTheme, profiles, switchProfile, deleteProfile, updateConfig } = useApp();
+  const pro = usePro();
   const fileRef = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -100,7 +102,8 @@ export function Settings() {
 
   return (
     <>
-      <h1 style={{ fontSize: '1.2rem' }}>Settings</h1>
+      <h1 style={{ fontSize: '1.2rem' }}>Profile</h1>
+      <Pro />
 
       <div className="card">
         <h2>Student profile</h2>
@@ -196,6 +199,14 @@ export function Settings() {
 
       <div className="card">
         <h2>Appearance & notifications</h2>
+        {pro && <label className="field"><span>Accent theme</span>
+          <select defaultValue={localStorage.getItem('attendwise.accent') || ''} onChange={e=>{
+            localStorage.setItem('attendwise.accent',e.target.value);
+            window.dispatchEvent(new Event('accent'));
+          }}>
+            <option value="">Ocean</option><option value="iris">Iris</option><option value="forest">Forest</option>
+          </select>
+        </label>}
         <div className="flex-between">
           <span>Theme</span>
           <div className="mark-toggle">
