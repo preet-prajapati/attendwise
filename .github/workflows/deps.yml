@@ -18,11 +18,12 @@ jobs:
       - run: npm audit || true
       - run: |
           npm pkg set "dependencies.@capacitor/core=8.7.2" "dependencies.@capacitor/android=8.7.2" "devDependencies.@capacitor/cli=8.7.2" "dependencies.fflate=0.8.4" "devDependencies.vitest=^4.1.12" "devDependencies.vite=^7.0.0" "devDependencies.@vitejs/plugin-react=^5.0.0" "devDependencies.vite-plugin-pwa=^1.0.0"
-          npm install --ignore-scripts --package-lock-only --no-audit
-          npm audit fix --ignore-scripts --package-lock-only || true
+          mv package-lock.json "$RUNNER_TEMP/previous-lock.json"
+          npx --yes npm@11 install --ignore-scripts --package-lock-only --no-audit
+
           npm audit || true
       - name: Review dependency diff
         run: |
           git diff -- package.json
-          git diff -- package-lock.json
+          cat package-lock.json
       - run: npm ci && npm test && npm run build
