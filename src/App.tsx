@@ -27,6 +27,7 @@ function parseRoute(hash: string): Route {
   if (path === '' || path === 'home') return { page: 'home' };
   if (path.startsWith('subjects/')) return { page: 'subject', param: decodeURIComponent(path.slice('subjects/'.length)) };
   if (path.startsWith('subjects')) return { page: 'subjects' };
+  if (path.startsWith('join/')) return { page:'timetable', param:path.slice(5) };
   if (path.startsWith('timetable')) return { page: 'timetable' };
   if (path.startsWith('calendar')) return { page: 'calendar' };
   if (path.startsWith('history')) return { page: 'history' };
@@ -125,7 +126,7 @@ export default function App() {
   // No active profile: onboarding / profile picker.
   if (!data) {
     const hash = window.location.hash;
-    if (hash && hash !== '#/' && hash !== '#' && hash !== '') return <ProfilePicker />;
+    if (hash && !hash.startsWith('#/join/') && hash !== '#/' && hash !== '#' && hash !== '') return <ProfilePicker />;
     return <Onboarding />;
   }
 
@@ -133,7 +134,7 @@ export default function App() {
     switch (route.page) {
       case 'subjects': return <Subjects />;
       case 'subject': return <SubjectDetail key={route.param} id={route.param!} />;
-      case 'timetable': return <Timetable />;
+      case 'timetable': return <Timetable key={route.param} />;
       case 'calendar': return <CalendarPage />;
       case 'history': return <History />;
       case 'analytics': return <Analytics />;

@@ -2,6 +2,7 @@
  * Weekly timetable editor (spec §4). Overlap detection warns before saving
  * (spec §4.6) but never blocks a deliberate choice.
  */
+import { ClassShare } from '../components/ClassShare';
 import { Balances } from '../components/Balances';
 import { useState } from 'react';
 import { useApp } from '../state';
@@ -137,6 +138,7 @@ export function Timetable() {
         <h1 style={{ fontSize: '1.2rem' }}>Schedule</h1>
         <a className="btn small" href="#/subjects">Manage subjects</a>
         <span className="btn-row" style={{ marginTop: 0 }}>
+          <ClassShare />
           <button className="btn small" onClick={() => setShowImport(true)}>CSV / Excel</button>
           <button className="btn small" onClick={() => setShowOcrImport(true)}>Photo / PDF</button>
           <button className="btn small" onClick={() => setShowAiImport(true)} title="Opt-in: sends the photo to Google Gemini with your own API key">Advanced AI</button>

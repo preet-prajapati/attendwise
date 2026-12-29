@@ -67,6 +67,7 @@ export interface Subject {
 
 /** Weekly template entry. effectiveFrom/effectiveTo ('YYYY-MM-DD') scope it in time. */
 export interface TimetableEntry {
+  sharedGroup?: string;
   id: string;
   profileId: string;
   dayOfWeek: Weekday;          // ISO weekday of the recurring slot
@@ -83,6 +84,7 @@ export type CalendarEventKind =
   | 'college_holiday' | 'exam' | 'vacation' | 'note';
 
 export interface CalendarEvent {
+  sharedGroup?: string;
   id: string;
   profileId: string;
   date: string;                // 'YYYY-MM-DD' (single date)
@@ -91,6 +93,7 @@ export interface CalendarEvent {
 }
 
 export interface SessionCancellation {
+  sharedGroup?: string;
   id: string;
   profileId: string;
   date: string;

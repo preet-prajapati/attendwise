@@ -103,7 +103,7 @@ export function Onboarding() {
         });
       }
       setActiveProfileId(profile.id);
-      window.location.hash = destination;
+      if(!location.hash.startsWith('#/join/')) window.location.hash = destination;
       await reload();
     } catch (e) {
       setError('Could not create profile: ' + (e as Error).message);
@@ -137,7 +137,7 @@ export function Onboarding() {
 
       {!manual ? <div className="card welcome">
         <span className="eyebrow">Set up your semester</span>
-        <h1>Start with your timetable.</h1>
+        <h1>{location.hash.startsWith('#/join/') ? 'Set your rules, then review the shared class.' : 'Start with your timetable.'}</h1>
         <p>Import a photo or spreadsheet, or add classes by hand. No sign-in needed.</p>
         <label className="field"><span>Attendance target</span>
           <select value={rules.minPercent} onChange={e => setRules({...rules,minPercent:e.target.value, warningPercent:e.target.value})}>
