@@ -372,3 +372,56 @@ summary { cursor:pointer; }
 .grid-list details[open] svg { transform:rotate(180deg); }
 .grid-list details[open] .btn svg { transform:none; }
 .grid-review { margin:12px 0; }
+
+/* 2.2 dashboard and colourways */
+:root[data-accent=sunset] {--primary:#ac3246;--fill:#ac3246;--primary-soft:#ffe5dd}
+:root[data-accent=aurora] {--primary:#006878;--fill:#006878;--primary-soft:#d7f6fa}
+:root[data-accent=plum] {--primary:#942469;--fill:#942469;--primary-soft:#ffe0f2}
+:root[data-theme=dark][data-accent=sunset] {--primary:#ffab93;--primary-soft:#48262b}
+:root[data-theme=dark][data-accent=aurora] {--primary:#75ebe4;--primary-soft:#123b45}
+:root[data-theme=dark][data-accent=plum] {--primary:#ff9edb;--primary-soft:#482040}
+[data-accent=sunset] .stage {background:radial-gradient(ellipse at 77% 37%,#ff9355,#86223c 78%)}
+[data-accent=aurora] .stage {background:radial-gradient(ellipse at 77% 37%,#25b4a9,#143568 78%)}
+[data-accent=plum] .stage {background:radial-gradient(ellipse at 77% 37%,#dd589a,#51144f 78%)}
+:root[data-amoled=true] {--bg:#000;--surface:#000;--surface-2:#101012;--border:#28282c;--shadow:none}
+[data-amoled=true] body {background:#000}
+.widgets {display:grid;grid-template-columns:minmax(0,1fr);gap:14px;grid-column:1/-1}
+.widgets>.tiny-link {justify-self:end}
+.widget-toggle,.drag-source,.heat-key,.heat-key span {display:flex;gap:6px;align-items:center}
+.widget-toggle {margin-block:10px}
+.widget-toggle label {flex:1}
+.widget-toggle input {width:auto;accent-color:var(--primary)}
+.swatches,.medals,.drop-days {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:14px 0}
+.swatches button,.medals button,.drop-days button,.drag-source {border:1px solid var(--border);border-radius:15px;color:var(--text);background:var(--surface-2);padding:11px 3px;font-size:.8rem;font-weight:750}
+.swatches i {display:block;height:25px;margin:0 5px 6px;border-radius:9px}
+:is(.swatches,.medals,.drop-days) button[aria-pressed=true] {background:var(--primary-soft);border-color:var(--primary);color:var(--primary)}
+.drag-source {touch-action:none;user-select:none;cursor:grab;padding:14px;background:var(--primary-soft)}
+.drag-float {position:fixed;pointer-events:none;transform:translateX(-50%);z-index:10000}
+.drop-days {grid-template-columns:repeat(4,minmax(0,1fr))}
+.drop-days button {min-height:46px}
+.drop-days button.hovered,.drag-float {color:white;background:var(--fill);border-radius:12px;padding:8px}
+.heat {display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-template-columns:16px repeat(10,1fr);gap:3px;margin:15px 0;align-items:center;text-align:center}
+[data-level] {background:var(--grey-soft)}
+[data-level=Full] {background:var(--green)}
+[data-level=Mixed] {background:var(--amber)}
+[data-level=Missed] {background:var(--red)}
+.heat button {border:none;padding:0;border-radius:5px;height:clamp(24px,6vw,34px);width:100%}
+.heat button:disabled {opacity:.25}
+.heat button[aria-pressed=true] {outline:2px solid var(--text);outline-offset:1px;box-shadow:inset 0 0 0 2px var(--surface)}
+.heat-key {flex-wrap:wrap;justify-content:space-between;font-size:.73rem;margin-bottom:18px}
+.heat-key i {width:10px;height:10px;border-radius:3px}
+.medals button {display:grid;justify-items:center;gap:6px;perspective:360px}
+.medals span {display:grid;place-items:center;border-radius:50%;width:46px;height:46px;background:var(--grey-soft);color:var(--text-2)}
+.medals .earned span {background:linear-gradient(135deg,#ffbd33,#fff3b6 45%,#ed9423 80%);color:#66320a;box-shadow:inset 0 0 0 3px #ffcf57,0 4px #bc6c18,0 7px 12px #cc761333}
+.award-detail {font-size:.85rem}
+.award-detail progress {width:100%;display:block;margin-top:10px;accent-color:var(--fill)}
+@media(prefers-reduced-motion:no-preference){
+  .medals .earned span {animation:coin-in .85s ease-out}
+  .medals button[aria-pressed=true] span {animation:coin-select .7s ease-out}
+  @keyframes coin-in {from{transform:translateY(-8px) rotateY(-270deg) scale(.5)}}
+  @keyframes coin-select {from{transform:rotateY(360deg) scale(1.25)}}
+}
+@media(min-width:900px){
+  .widgets {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  .widgets>.tiny-link {grid-column:1/-1}
+}

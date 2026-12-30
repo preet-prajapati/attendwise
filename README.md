@@ -70,3 +70,11 @@ The standard beta unlocks planning and themes for testing. Play Billing, encrypt
 ## License
 
 [MIT](LICENSE)
+
+## 2.2 beta 1
+
+- Home → Customize dashboard saves card visibility and order per profile on this device. The forecast and agenda stay pinned.
+- Home and Insights → Activity show ten weeks of selectable days and six achievement medals. Full means all recorded classes were present. Mixed includes partial attendance. Unmarked classes, cancellations and opening balances are excluded.
+- Schedule → select the grip beside a weekly class. Drag the class onto a weekday or select one, adjust the start and confirm. Moves preserve the duration and start next week or later. Check holidays and date-specific exceptions separately.
+- Profile → App offers AMOLED and extra colorways through the existing premium setting. The 3D calendar flips pages when its values change and respects reduced motion.
+- Before release, test on Android hardware with touch, large fonts, reduced motion, offline scanning, app restarts and a backup from the previous beta.

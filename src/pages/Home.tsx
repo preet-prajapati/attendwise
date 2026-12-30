@@ -1,3 +1,6 @@
+import { ArrowDown, ArrowUp, SlidersHorizontal } from 'lucide-react';
+import { Modal } from '../components/ui';
+import { Awards, Heatmap } from '../components/Activity';
 import { ArrowRight, Ban, Check, ChevronRight, CircleCheck, Clock3, X } from 'lucide-react';
 import { Briefing } from '../components/Coach';
 import { ForecastCard } from '../components/ForecastCard';
@@ -106,7 +109,8 @@ export function Home() {
         await undoQuickMark(last); setLast([]); setMessage('Undone');
       })}>Undo</button>}</div>}
     </section>
-    <section className="card performance">
+    <Widgets key={data.profile.id} profile={data.profile.id} cards={{
+      'Subject health':<section className="card performance">
       <div className="flex-between"><h2>Subject health</h2><a className="tiny-link" href="#/subjects">All subjects <ArrowRight size={15}/></a></div>
       {!subjects.length && <p className="hint">Mark a class to see your recovery plan.</p>}
       {subjects.map(t => {
@@ -130,12 +134,53 @@ export function Home() {
         </a>;
       })}
       <p className="hint">Based on confirmed marks and the schedule through {horizon(data)}. Pending classes can change your result.</p>
-    </section>
-    <div className="shortcuts">
+    </section>,
+      'Shortcuts':<div className="shortcuts">
       <a href="#/analytics/leave">Plan leave <ArrowRight size={17}/></a>
       <a href="#/whatif">Simulator <ArrowRight size={17}/></a>
       <span className="hint">Current streak · {streak.current} days · Best {streak.longest} days</span>
-    </div>
+    </div>,
+      'Heatmap':<Heatmap data={data}/>,
+      'Achievements':<Awards data={data}/>
+    }}/>
     </div>
   </>;
+}
+
+function Widgets({profile,cards}:{profile:string;cards:Record<string,React.ReactNode>}) {
+  const key='attendwise.home.'+profile;
+  const defaults=Object.keys(cards);
+  const [open,show]=useState(false);
+  const [layout,set]=useState(()=>{
+    try {
+      const saved=JSON.parse(localStorage.getItem(key)||'null');
+      if(Array.isArray(saved?.order) && Array.isArray(saved?.hidden) &&
+        saved.order.length===defaults.length && defaults.every(n=>saved.order.includes(n)))
+        return saved as {order:string[];hidden:string[]};
+    } catch { /* Discard malformed preferences */ }
+    return {order:defaults,hidden:[] as string[]};
+  });
+  const {order,hidden}=layout;
+  function save(next:typeof layout){
+    localStorage.setItem(key,JSON.stringify(next));set(next);
+  }
+  function move(i:number,j:number){
+    const next=order.slice();
+    [next[i],next[j]]=[next[j],next[i]];
+    save({...layout,order:next});
+  }
+  return <div className="widgets">
+    <button className="tiny-link" onClick={()=>show(true)}><SlidersHorizontal size={16}/>Customize dashboard</button>
+    {order.filter(n=>!hidden.includes(n)).map(n=><div key={n}>{cards[n]}</div>)}
+    {open && <Modal title="Customize dashboard" onClose={()=>show(false)}>
+      <p className="hint">Your overview and daily agenda stay pinned. Choose and arrange the cards below them for this profile.</p>
+      {order.map((n,i)=><div className="widget-toggle" key={n}>
+        <label><input type="checkbox" checked={!hidden.includes(n)} onChange={()=>save({order,hidden:hidden.includes(n)?hidden.filter(v=>v!==n):[...hidden,n]})}/> {n}</label>
+        <button className="round" aria-label={'Move '+n+' up'} disabled={!i} onClick={()=>move(i,i-1)}><ArrowUp/></button>
+        <button className="round" aria-label={'Move '+n+' down'} disabled={i===order.length-1} onClick={()=>move(i,i+1)}><ArrowDown/></button>
+      </div>)}
+      <div className="btn-row"><button className="btn" onClick={()=>save({order:defaults,hidden:[]})}>Reset layout</button>
+      <button className="btn primary" onClick={()=>show(false)}>Done</button></div>
+    </Modal>}
+  </div>;
 }

@@ -101,8 +101,9 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',theme==='dark'?'#11121b':'#f6f7fb');
+    document.documentElement.dataset.theme = theme==='amoled'?'dark':theme;
+    document.documentElement.dataset.amoled = String(theme==='amoled');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',theme==='amoled'?'#000000':theme==='dark'?'#11121b':'#f6f7fb');
   }, [theme]);
 
   // Daily + weekly reminders: at most one of each per period per profile, and

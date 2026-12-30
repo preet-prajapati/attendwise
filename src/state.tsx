@@ -49,8 +49,8 @@ interface AppState {
   setDraft: (date: string, key: string, entry: DraftEntry) => void;
   clearDraft: (date: string) => void;
   // theme
-  theme: 'light' | 'dark';
-  setTheme: (t: 'light' | 'dark') => void;
+  theme: 'light' | 'dark' | 'amoled';
+  setTheme: (t: 'light' | 'dark' | 'amoled') => void;
 }
 
 export interface MarkInput {
@@ -89,14 +89,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [data, setData] = useState<ProfileData | null>(null);
   const [draft, setDraftState] = useState<Record<string, Record<string, Record<string, DraftEntry>>>>({});
-  const [theme, setThemeState] = useState<'light' | 'dark'>(() => {
+  const [theme, setThemeState] = useState<'light' | 'dark' | 'amoled'>(() => {
     const saved = localStorage.getItem('attendwise.theme');
-    if (saved === 'light' || saved === 'dark') return saved;
+    if (saved === 'amoled' || saved === 'light' || saved === 'dark') return saved;
     return matchMedia?.('(prefers-color-scheme: dark)')?.matches ? 'dark' : 'light';
   });
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.theme = theme==='amoled'?'dark':theme;
+    document.documentElement.dataset.amoled = String(theme==='amoled');
     localStorage.setItem('attendwise.theme', theme);
   }, [theme]);
 

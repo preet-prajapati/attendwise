@@ -108,6 +108,34 @@ export function mountCalendar(canvas: HTMLCanvasElement, initial: Face, ready: (
   const front=new T.DirectionalLight(0xffffff,.85); front.position.set(1,2,5);
   scene.add(new T.HemisphereLight(0xffffff,0xc5baff,1.55),sun,edge,front);
 
+  // Keep the old print on a flexible page while the new face is already visible.
+  const copy=sheet.cloneNode(false) as HTMLCanvasElement;
+  const oldPrint=new T.CanvasTexture(copy);
+  oldPrint.colorSpace=T.SRGBColorSpace;
+  const leafMat=new T.MeshBasicMaterial({map:oldPrint,side:T.DoubleSide,transparent:true,depthWrite:false});
+  const leaf=solid(paper,new T.PlaneGeometry(2.94,1.974,10,24),leafMat,0,.675,.31);
+  leaf.visible=false;
+  let turn=1;
+  function flip(){
+    const ctx=copy.getContext('2d')!;
+    ctx.fillStyle='#fffef6';ctx.fillRect(0,0,copy.width,copy.height);ctx.drawImage(sheet,0,0);
+    oldPrint.needsUpdate=true;
+    turn=0;leaf.visible=true;
+  }
+  function curl(dt:number){
+    if(!leaf.visible) return;
+    turn=Math.min(1,turn+dt/.76);
+    const pos=leaf.geometry.getAttribute('position'), uv=leaf.geometry.getAttribute('uv');
+    const arc=Math.sin(Math.PI*turn);
+    for(let i=0;i<pos.count;i++){
+      const u=uv.getX(i),v=1-uv.getY(i);
+      const angle=2.85*turn*turn+arc*v*(.84+.28*u);
+      pos.setXYZ(i,(u-.5)*2.94,-v*1.974*Math.cos(angle),v*1.974*Math.sin(angle));
+    }
+    pos.needsUpdate=true;
+    leafMat.opacity=Math.min(1,(1-turn)*3);
+    leaf.visible=turn<1;
+  }
   let face=initial, disposed=false, visible=true, first=true, frame=0, previous=0, time=0;
   let drag=0, tilt=0, spin=0, bounce=0, paused=false, velocity=0, goal=0, pitch=0;
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -118,7 +146,7 @@ export function mountCalendar(canvas: HTMLCanvasElement, initial: Face, ready: (
     if(moving && ms-previous<31){ wake();return; }
     const dt=Math.min(.05,(ms-previous)/1000);
     previous=ms;
-    if (moving) time+=dt;
+    if (moving) {time+=dt;curl(dt);}
     const ease=moving?1-Math.exp(-12*dt):1;
     drag+=(goal-drag)*ease;
     tilt+=(pitch-tilt)*ease;
@@ -152,7 +180,7 @@ export function mountCalendar(canvas: HTMLCanvasElement, initial: Face, ready: (
     camera.updateProjectionMatrix();
     wake();
   }
-  function reset() {spin=bounce=velocity=0;wake();}
+  function reset() {leaf.visible=false;spin=bounce=velocity=0;wake();}
   print(face); updateSeal(face.good);
   void document.fonts.ready.then(()=>{if(!disposed){print(face);wake();}});
   const observer = new ResizeObserver(resize);
@@ -168,7 +196,7 @@ export function mountCalendar(canvas: HTMLCanvasElement, initial: Face, ready: (
       const changed=face.value!==next.value || face.marks!==next.marks || face.percent!==next.percent || face.title!==next.title || face.good!==next.good;
       face=next; paused=stop;
       if(stop || reduce.matches) reset();
-      else if (changed) bounce=1;
+      else if (changed) {bounce=1;flip();}
       if (changed) {print(face);updateSeal(face.good);}
       wake();
     },
@@ -188,7 +216,7 @@ export function mountCalendar(canvas: HTMLCanvasElement, initial: Face, ready: (
       canvas.removeEventListener('webglcontextrestored',wake);
       materials.forEach(m=>m.dispose());
       geometries.forEach(g=>g.dispose());
-      texture.dispose();renderer.dispose();renderer.forceContextLoss();
+      oldPrint.dispose();texture.dispose();renderer.dispose();renderer.forceContextLoss();
     }
   };
 }

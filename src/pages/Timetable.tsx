@@ -2,7 +2,10 @@
  * Weekly timetable editor (spec §4). Overlap detection warns before saving
  * (spec §4.6) but never blocks a deliberate choice.
  */
-import { CalendarPlus2, FileSpreadsheet, ScanLine, WandSparkles, ArrowUpRight, ChartPie, NotebookPen, Pencil, Trash2 } from 'lucide-react';
+import { db } from '../core/db';
+import { uid } from '../core/types';
+import { addDaysISO, weekStartOf } from '../core/calendar';
+import { GripVertical, CalendarPlus2, FileSpreadsheet, ScanLine, WandSparkles, ArrowUpRight, ChartPie, NotebookPen, Pencil, Trash2 } from 'lucide-react';
 import { DeskCalendar } from '../components/DeskCalendar';
 import { ClassShare } from '../components/ClassShare';
 import { Balances } from '../components/Balances';
@@ -114,7 +117,71 @@ function EntryForm({ initial, onSave, onClose }: {
   );
 }
 
+function MoveSlot({entry,name,close}:{entry:TimetableEntry;name:string;close:()=>void}){
+  const {data,reload}=useApp();
+  const [day,setDay]=useState(entry.dayOfWeek);
+  const [time,setTime]=useState(toTimeInput(entry.startMin));
+  const [drag,track]=useState<{x:number;y:number;over?:Weekday}|null>(null);
+  const [error,fail]=useState('');
+  const [busy,setBusy]=useState(false);
+  if(!data) return null;
+  const monday=addDaysISO(weekStartOf(todayISO()),7);
+  const effectiveFrom=entry.effectiveFrom>monday?entry.effectiveFrom:monday;
+  const startMin=fromTimeInput(time),endMin=startMin+entry.endMin-entry.startMin;
+  const next={...entry,startMin,endMin,dayOfWeek:day,effectiveFrom};
+  const first=addDaysISO(weekStartOf(effectiveFrom),day-1);
+  const date=first<effectiveFrom?addDaysISO(first,7):first;
+  const conflict=findOverlaps(data.timetable,next,entry.id)[0]?.[0];
+  const issue=!time || endMin>=1440?'Choose a time ending before midnight.':
+    !data.config.workingDays.includes(day)?'Enable this working day in Profile first.':
+    (entry.effectiveTo && date>entry.effectiveTo)||(data.config.termEnd && date>data.config.termEnd)?'This falls outside the schedule dates.':
+    conflict?'Overlaps '+(data.subjects.find(s=>s.id===conflict.subjectId)?.name||'another slot')+' at '+toTimeInput(conflict.startMin):'';
+  function target(e:React.PointerEvent) {
+    return Number(document.elementFromPoint(e.clientX,e.clientY)?.closest<HTMLElement>('[data-drop]')?.dataset.drop) as Weekday;
+  }
+  async function save(){
+    setBusy(true);
+    try{
+      await db.transaction('rw',db.timetable,async()=>{
+        const current=await db.timetable.get(entry.id);
+        const rows=await db.timetable.where('profileId').equals(entry.profileId).toArray();
+        if(JSON.stringify(current)!==JSON.stringify(entry)||findOverlaps(rows,next,entry.id).length)
+          throw Error('Schedule changed. Reopen this class to try again.');
+        if(entry.effectiveFrom<monday){
+          await db.timetable.update(entry.id,{effectiveTo:addDaysISO(monday,-1)});
+          await db.timetable.add({...next,id:uid()});
+        }else await db.timetable.put(next);
+      });
+      await reload();close();
+    }catch(e){fail((e as Error).message);setBusy(false)}
+  }
+  return <Modal title="Move weekly class" onClose={()=>{if(!busy)close()}}>
+    <p className="hint">Drag the class to a weekday or select a day below. Changes start next week. Earlier classes and marks stay in place.</p>
+    <div className="drag-source" data-drag="" onPointerDown={e=>{
+      if(!e.isPrimary||e.button!==0)return;
+      e.currentTarget.setPointerCapture(e.pointerId);track({x:e.clientX,y:e.clientY});
+    }} onPointerMove={e=>{
+      if(e.currentTarget.hasPointerCapture(e.pointerId))track({x:e.clientX,y:e.clientY,over:target(e)});
+    }} onPointerUp={e=>{
+      if(!e.currentTarget.hasPointerCapture(e.pointerId))return;
+      const dest=target(e);if(dest)setDay(dest);track(null);
+    }} onLostPointerCapture={()=>track(null)}>
+      <GripVertical/>{name} · {weekdayName(entry.dayOfWeek)} {toTimeInput(entry.startMin)}
+    </div>
+    {drag && <span className="drag-float" style={{top:drag.y-42,left:drag.x}}>{name}</span>}
+    <div className="drop-days">{([1,2,3,4,5,6,7] as Weekday[]).map(w=>
+      <button key={w} data-drop={w} className={drag?.over===w?'hovered':''} aria-pressed={day===w}
+        onClick={()=>setDay(w)}>{weekdayName(w).slice(0,3)}</button>)}</div>
+    <label className="field"><span>New start</span><input type="time" value={time} onChange={e=>setTime(e.target.value)}/></label>
+    {issue||error?<p className="error-text" role="alert">{issue||error}</p>:
+      <p role="status">{weekdayName(day)} · {time} – {toTimeInput(endMin)} · from {date}</p>}
+    <button className="btn primary" disabled={busy||!!issue||(entry.dayOfWeek===day&&entry.startMin===startMin)} onClick={()=>void save()}>Confirm move</button>
+  </Modal>;
+}
+
 export function Timetable() {
+  const [moving,move]=useState<TimetableEntry|null>(null);
+  const [past,showPast]=useState(false);
   const [filter,setFilter] = useState<number>(0);
   const [balances,setBalances] = useState(false);
   const { data, addTimetableEntry, updateTimetableEntry, deleteTimetableEntry } = useApp();
@@ -130,6 +197,7 @@ export function Timetable() {
 
   const byDay = new Map<Weekday, TimetableEntry[]>();
   for (const e of data.timetable) {
+    if(!past && e.effectiveTo && e.effectiveTo<todayISO()) continue;
     if (!byDay.has(e.dayOfWeek)) byDay.set(e.dayOfWeek, []);
     byDay.get(e.dayOfWeek)!.push(e);
   }
@@ -162,6 +230,7 @@ export function Timetable() {
         <ClassShare/>
         <button className="btn small" onClick={()=>setBalances(true)}><ChartPie size={16}/>Import college attendance</button>
       </div>
+      {moving && <MoveSlot entry={moving} name={subjName(moving.subjectId)} close={()=>{move(null);setFilter(0)}}/>}
       {balances && <Balances close={() => setBalances(false)}/>}
       {!data.timetable.length?<div className="card instructions">
         <h2>Three ways to start</h2>
@@ -169,7 +238,8 @@ export function Timetable() {
         <p><b>2</b>Join a class using a link from a classmate.</p>
         <p><b>3</b>{data.subjects.some(s=>!s.archived)?'Tap Add slot to set a time for a subject.':'Create a subject, then come back to add a slot.'}</p>
       </div>:<>
-        <div className="week-top"><h2>Weekly timetable</h2><span className="header-spacer"/><span className="hint">{data.timetable.length} slots</span></div>
+        <div className="week-top"><h2>Weekly timetable</h2><span className="header-spacer"/><span className="hint">{Array.from(byDay.values()).flat().length} slots</span></div>
+        {data.timetable.some(e=>e.effectiveTo && e.effectiveTo<todayISO()) && <label className="hint"><input type="checkbox" checked={past} onChange={e=>showPast(e.target.checked)}/> Include past slots</label>}
         <div className="day-filters">
           {[0,...Array.from(byDay.keys()).sort()].map(w=>
             <button key={w} aria-pressed={(byDay.has(filter as Weekday)?filter:0)===w} onClick={()=>setFilter(w)}>
@@ -185,6 +255,8 @@ export function Timetable() {
             <h2>{weekdayName(w)}</h2>
             {entries.map((e) => (
               <div className="session-row" key={e.id}>
+                {(!e.effectiveTo || e.effectiveTo>=addDaysISO(weekStartOf(todayISO()),7)) &&
+                  <button className="round" title="Move weekly class" aria-label={'Move '+subjName(e.subjectId)+' at '+toTimeInput(e.startMin)} onClick={()=>move(e)}><GripVertical size={18}/></button>}
                 <span className="session-name" style={{borderColor:subjColor(e.subjectId)}}>
                   <strong>{subjName(e.subjectId)}</strong>
                   <span className="type">{toTimeInput(e.startMin)} – {toTimeInput(e.endMin)}{e.label ? ' · '+e.label : ''}</span>
