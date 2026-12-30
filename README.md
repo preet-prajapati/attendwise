@@ -1,4 +1,10 @@
-# AttendWise 2.1 beta
+# AttendWise 2.3 Beta
+
+[![Download AttendWise 2.3 Beta APK for Android](https://img.shields.io/badge/Download_APK-2.3_Beta_1-146C43?style=for-the-badge&logo=android&logoColor=white)](https://github.com/preet-prajapati/attendwise/releases/download/v2.3.0-beta.1/AttendWise-2.3.0-beta.1.apk)
+
+[Direct APK download](https://github.com/preet-prajapati/attendwise/releases/download/v2.3.0-beta.1/AttendWise-2.3.0-beta.1.apk) · [Release notes and SHA-256 checksum](https://github.com/preet-prajapati/attendwise/releases/tag/v2.3.0-beta.1)
+
+No GitHub account required. This is a debug-signed Android beta. Export your attendance data before uninstalling an older build.
 
 [Open the web app](https://preet-prajapati.github.io/attendwise/) · [Android builds](https://github.com/preet-prajapati/attendwise/actions/workflows/android.yml) · [Release guide](docs/MAINTAINING.md) · [Privacy](https://preet-prajapati.github.io/attendwise/privacy.html)
 
