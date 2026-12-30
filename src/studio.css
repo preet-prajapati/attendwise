@@ -425,3 +425,12 @@ summary { cursor:pointer; }
   .widgets {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
   .widgets>.tiny-link {grid-column:1/-1}
 }
+
+.forecast-details {font-size:.88rem;margin:16px 0;line-height:1.5}
+.forecast-details details {border-bottom:1px solid var(--border);padding:12px 0}
+.forecast-details summary {font-weight:750;color:var(--primary);cursor:pointer}
+.forecast-details .flex-between {gap:10px;margin:6px 0}
+.forecast-details .flex-between b {white-space:nowrap}
+.missing-review,.impact-step {background:var(--surface-2);border-radius:16px;padding:12px;margin:8px 0}
+.missing-review {background:var(--primary-soft)}
+.impact-step .small {margin-top:5px;color:var(--text-2)}

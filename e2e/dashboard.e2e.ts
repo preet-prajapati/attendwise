@@ -55,6 +55,10 @@ test('plan a move and personalize the mobile dashboard',async({page})=>{
   await button('Next ten weeks').click();
   await expect(button('2026-01-05 Full')).toBeVisible();
   await button('Outlook').click();
+  await page.getByText('How this prediction works').click();
+  await expect(page.getByText(/usable weeks out of eight/)).toBeVisible();
+  await page.getByText('What changed the forecast?').click();
+  await expect(page.locator('.impact-step')).toHaveCount(4);
   await page.locator('section .checkbox-row:visible input').first().check();
   await expect(page.getByText(/After last miss/)).toBeVisible();
   await button('Reset simulation').click();

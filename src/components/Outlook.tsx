@@ -1,3 +1,5 @@
+import {ForecastDetails} from './ForecastDetails';
+import {impact} from '../core/impact';
 import {useState} from 'react';
 import {useApp} from '../state';
 import {todayISO} from '../core/calendar';
@@ -15,7 +17,9 @@ export function Outlook(){
   const subject=subjects.find(s=>s.id===id)||subjects[0];
   if(!subject) return <p>Add a subject to start planning.</p>;
   const today=todayISO();
-  const r=outlook(data,subject,forecastSlots(data),today,skip);
+  const now=new Date();
+  const r=outlook(data,subject,forecastSlots(data,today,now),today,skip);
+  const info=impact(data,subject,r,today,now.getHours()*60+now.getMinutes());
   const risk=r.estimate!==null && r.estimate+1e-9<r.target;
   return <section className="card">
     <h2>Four-week outlook</h2>
@@ -28,6 +32,7 @@ export function Outlook(){
     <p className="hint">Target {r.target}% · {r.window.length} upcoming classes. Offline model · {r.prediction.model}. The recent history window is 42 days. It uses {r.sample} dated marks and excludes pending past classes.</p>
     {r.sample<3 && <p>Record at least three recent classes for an estimate.</p>}
     {risk && <p className="warning">Your projected rate is below target. Prioritize the next classes and review any pending marks.</p>}
+    <ForecastDetails r={r} info={info}/>
     <h3>Smart bunk planner</h3>
     {!r.window.length?<p>No upcoming classes in the next four weeks.</p>:<>
       <p>{r.buffer?'Consecutive classes you can miss starting now while staying at target or above · '+r.buffer:'Attend the next class to protect your target.'}</p>
