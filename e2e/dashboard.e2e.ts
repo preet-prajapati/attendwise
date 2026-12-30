@@ -13,6 +13,13 @@ test('plan a move and personalize the mobile dashboard',async({page})=>{
   await dialog.locator('textarea').fill('Mon,09:00,10:00,Math\nTue,11:00,12:00,Math');
   await button(/Import 2 slot/).click();
   await expect(dialog).toHaveCount(0);
+  await button(/Join or share class/).click();
+  await button('Create link and QR').click();
+  const link=await dialog.getByLabel('Class link').inputValue();
+  await expect(button('Save or share offline file')).toBeEnabled();
+  await dialog.locator('input[type=file]').setInputFiles({name:'class.aw2.txt',mimeType:'text/plain',buffer:Buffer.from(link.split('#/join/')[1])});
+  await expect(dialog.getByText(/2 slots · 0 events/)).toBeVisible();
+  await dialog.getByRole('button',{name:'Close'}).click();
   await button('Move Math at 09:00').click();
   const source=await dialog.locator('[data-drag]').boundingBox();
   const dest=await dialog.locator('[data-drop="2"]').boundingBox();
