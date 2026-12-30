@@ -5,6 +5,26 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versioning follo
 
 ## [Unreleased]
 
+## [2.4.0-beta.1] — 2026-12-30
+
+- Removed Play Billing, subscription checks and paid feature gates. All themes, trip comparisons and leave planning are free.
+- Added configurable HTTPS endpoints for optional self-hosted Supabase and classroom links.
+- Updated community guidelines and automated versioned APK releases with checksums.
+
+Android beta builds use debug signing. Before uninstalling, export JSON from Profile → Data. If Android rejects an update due to a different signature, verify your backup before removing the old installation. Physical-device testing remains outstanding.
+
+## [2.3.0-beta.1]
+
+- Added offline attendance projections, individual absence planning, Next class widget, class files and optional paired attendance sync.
+
+## [2.2.0-beta.1]
+
+- Added dashboard controls, heatmap, medals, themes, 3D page turns and timetable moves.
+
+## [2.1.0-beta.2]
+
+- Added on-device timetable grid scanning.
+
 ## [2.1.0-beta.1] — 2026-12-29
 
 - Added a daily briefing and date comparisons that account for recovery, exam dates and lost class time.

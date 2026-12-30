@@ -1,43 +1,35 @@
 # Contributing to AttendWise
 
-Thanks for considering a contribution! AttendWise is a local-first, student-friendly attendance tracker; contributions that keep it simple, fast and private are especially welcome.
+Start with a [roadmap item](ROADMAP.md) or a reproducible issue. An anonymized timetable layout, a keyboard navigation fix or a regression test for a college rule can all help.
 
-## Ground rules
+## Local development
 
-- **Local-first always.** No network calls, no telemetry, no accounts. If a feature needs a server, it probably doesn't belong here.
-- **Student data stays private.** Never add analytics or logging of personal data.
-- **Keep the engine pure.** Everything in `src/core/` must stay free of React/DOM/IndexedDB dependencies so it stays testable.
-- **Mobile-first.** The UI is used mostly on phones; check layouts at narrow widths.
+Install Node 22, npm and Git. Fork the project, then replace YOUR-USERNAME below.
 
-## Getting started
-
-```bash
-git clone <repo>
+```sh
+git clone https://github.com/YOUR-USERNAME/attendwise.git
 cd attendwise
-npm install
+git switch -c fix-calendar
+npm ci
 npm run dev
 ```
 
-## Before you open a pull request
+Open the local address printed by Vite. Use fictional subjects. You can leave all environment settings blank. For connected builds and Android prerequisites see [Maintaining](docs/MAINTAINING.md).
 
-1. `npm test` — all suites must pass (calculation-engine changes need new tests).
-2. `npm run build` — must complete with zero TypeScript errors.
-3. Keep changes focused: one bug fix or one feature per PR.
-4. Describe *what* and *why* in the PR description.
+## Before a pull request
 
-## Project layout
+1. Explain the behavior you changed and how to reproduce it. Keep unrelated refactoring separate.
+2. Add a test in `tests/` for calculation or persistence changes. Cover cancellations, partial attendance and subject rules where relevant. Browser journeys live in `e2e/`.
+3. Run the checks below. For UI changes also try a narrow screen, keyboard navigation and reduced motion. State what you could not test.
+4. Push your branch to your fork and open a pull request against main.
 
-- `src/core/` — pure business logic: types, calendar expansion, attendance engine, Dexie persistence, export/import
-- `src/pages/` — route-level pages
-- `src/components/` — reusable UI
-- `src/state.tsx` — React context/store
-- `tests/` — vitest suites
-- `docs/` — PRD, architecture, database schema, tech-stack rationale
+```sh
+npm test
+npm run build
+npx playwright install chromium
+npx playwright test
+```
 
-## Reporting bugs
+Keep calculation functions independent of UI and persistence. Put UI in `src/components` or `src/pages`. Keep tracking usable offline. Make network services opt-in and explain what data leaves the device. Never include personal records, real screenshots with identifiers, API keys or signing material.
 
-Open an issue with: what you did, what you expected, what happened, browser + OS, and (if calculation-related) the policy settings and a sample of your records (no personal data needed — the app is local).
-
-## License
-
-By contributing you agree that your contributions are licensed under the [MIT License](LICENSE).
+Read the [conduct guidelines](CODE_OF_CONDUCT.md) and use [private reporting](SECURITY.md) for vulnerabilities. Contributions are under the existing [MIT license](LICENSE).

@@ -1,22 +1,31 @@
-# AttendWise release status
+# AttendWise roadmap
 
-## Implemented in the 2.0 beta
+These are proposed milestones. [Suggest a change](https://github.com/preet-prajapati/attendwise/issues/new/choose) with an example of the student task it would improve.
 
-- Transactional imports, backup restoration, cancellation and recovery corrections
-- Mobile navigation, day marking with Undo, semester planning and shared class schedules
-- Android API 36 builds, scheduled actions, home widget and native export
-- Optional encrypted backup and published class channels, Play billing and server verification code
-- Automated builds, browser testing and store screenshot drafts
+## 2.4 · Open Source Edition
 
-## Before production
+- Free planning, themes and optional sync with no billing code or ads
+- Local attendance, offline timetable recognition and file exchange without registration
+- Configurable self-hosted services and public Android beta downloads
+- Community templates, release checks and reproducible setup instructions
 
-Follow the [release guide](docs/MAINTAINING.md) and [beta script](docs/PLAY_STORE.md). Validate physical-device behavior, provision connected services where needed, verify signed Play purchases and finish privacy and store declarations. Collect real tester feedback before release.
+## 2.5 · Offline predictions
 
-## Later work
+- Compare forecast accuracy on synthetic semesters with missing marks
+- Explain how partial classes, holidays and schedule changes affect predictions
 
-- Authorized institutional integrations
-- Concurrent record-level synchronization beyond encrypted snapshots
-- More languages and further accessibility testing
-- More campus timetable templates and batch detection
+## 2.6 · Community timetables
 
-Core attendance tracking stays usable offline without sign-in, advertising or analytics SDKs.
+- Collect fictional layouts for different college formats
+- Improve recognition of batch splits and variable-length labs
+
+## 2.7 · Accessibility and languages
+
+- Test TalkBack, large fonts and keyboard focus across the marking flow
+- Extract translatable strings and invite language reviews
+
+## 3.0 · Stable release criteria
+
+- Test installation, upgrade and restore on physical Android devices
+- Establish stable, private signing and verify notifications and widgets offline
+- Resolve high-impact calculation, data loss and accessibility issues
