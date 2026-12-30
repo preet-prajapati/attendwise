@@ -46,7 +46,7 @@ Use gradlew.bat on Windows. CI tests the production web build with Chrome. The s
 
 ## Optional Play subscriptions
 
-1. Configure the payments profile and create subscription product attendwise_pro and an auto-renewing yearly base plan annual in Play Console. Price comes from Play. No live price or trial is configured by the code.
+1. Configure the payments profile and create subscription product attendwise_pro and auto-renewing base plans monthly (P1M) and annual (P1Y) in Play Console. Use a single recurring price per plan. Price comes from Play. Test each plan independently. No live price or trial is configured by the code.
 2. Enable the Android Publisher API and grant a dedicated service account the minimum required permissions for purchase verification and acknowledgement for this app. Store the account JSON only as the GOOGLE_PLAY_SERVICE_ACCOUNT secret on the server.
 3. Review and deploy supabase/functions/play-verify. It accepts Play tokens without a Supabase login, so configure this function for requests without a Supabase JWT. Limit request rates, never log purchase tokens and test rejection of invalid tokens.
 4. Set the Actions variable PLAY_VERIFY_URL to the HTTPS Supabase project endpoint ending in /functions/v1/play-verify for a test Android build. The app caches entitlement up to 24 hours. Without this variable the beta stays unlocked.

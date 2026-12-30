@@ -52,19 +52,25 @@ public class PlaySubscriptions extends Plugin implements PurchasesUpdatedListene
     }
 
     @PluginMethod public void offer(PluginCall call) {
+        String plan = call.getString("plan","annual");
+        if(!"monthly".equals(plan) && !"annual".equals(plan)) {
+            call.reject("Unknown plan."); return;
+        }
+        String period = "monthly".equals(plan) ? "P1M" : "P1Y";
         QueryProductDetailsParams.Product product = QueryProductDetailsParams.Product.newBuilder()
             .setProductId(SKU).setProductType(BillingClient.ProductType.SUBS).build();
         ready(call, () -> billing.queryProductDetailsAsync(QueryProductDetailsParams.newBuilder()
             .setProductList(Collections.singletonList(product)).build(), (result,details) -> {
                 if(!ok(result) || details.getProductDetailsList().isEmpty()) {
-                    call.reject("Annual plan unavailable on this Play account."); return;
+                    call.reject("Subscription unavailable on this Play account."); return;
                 }
                 ProductDetails item = details.getProductDetailsList().get(0);
                 List<ProductDetails.SubscriptionOfferDetails> offers = item.getSubscriptionOfferDetails();
                 if(offers!=null) for(ProductDetails.SubscriptionOfferDetails offer:offers) {
-                    if(!"annual".equals(offer.getBasePlanId()) || offer.getOfferId()!=null) continue;
+                    if(!plan.equals(offer.getBasePlanId()) || offer.getOfferId()!=null) continue;
                     List<ProductDetails.PricingPhase> phases = offer.getPricingPhases().getPricingPhaseList();
-                    if(phases.size()!=1 || !"P1Y".equals(phases.get(0).getBillingPeriod())) continue;
+                    if(phases.size()!=1 || !period.equals(phases.get(0).getBillingPeriod()) ||
+                        phases.get(0).getRecurrenceMode()!=ProductDetails.RecurrenceMode.INFINITE_RECURRING) continue;
                     String price = phases.get(0).getFormattedPrice();
                     JSObject out = new JSObject();
                     out.put("price",price);
@@ -80,7 +86,7 @@ public class PlaySubscriptions extends Plugin implements PurchasesUpdatedListene
                     });
                     return;
                 }
-                call.reject("No eligible annual plan.");
+                call.reject("No eligible plan.");
             }));
     }
     @Override public void onPurchasesUpdated(BillingResult result, List<Purchase> purchases) {

@@ -1,4 +1,5 @@
 // Keep publisher credentials only in the Edge Function secret store.
+import { expiryFor } from './entitlement.ts';
 import { GoogleAuth } from 'npm:google-auth-library@9.15.1';
 
 const app = 'com.preetprajapati.attendwise';
@@ -27,10 +28,8 @@ Deno.serve(async req=>{
     if(response.status===404 || response.status===410) return reply();
     if(!response.ok) return reply(0,503);
     const purchase = await response.json();
-    const valid = ['SUBSCRIPTION_STATE_ACTIVE','SUBSCRIPTION_STATE_IN_GRACE_PERIOD','SUBSCRIPTION_STATE_CANCELED'];
-    const item = purchase.lineItems?.find((i:{productId:string})=>i.productId===product);
-    const expiry = Date.parse(item?.expiryTime);
-    if(!valid.includes(purchase.subscriptionState) || !(expiry>Date.now())) return reply();
+    const expiry = expiryFor(purchase,product);
+    if(!expiry) return reply();
     if(purchase.acknowledgementState==='ACKNOWLEDGEMENT_STATE_PENDING'){
       const ack = await fetch(root+'subscriptions/'+product+'/tokens/'+id+':acknowledge',
         {method:'POST',headers:{...options.headers,'Content-Type':'application/json'},body:'{}'});

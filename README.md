@@ -78,3 +78,11 @@ The standard beta unlocks planning and themes for testing. Play Billing, encrypt
 - Schedule → select the grip beside a weekly class. Drag the class onto a weekday or select one, adjust the start and confirm. Moves preserve the duration and start next week or later. Check holidays and date-specific exceptions separately.
 - Profile → App offers AMOLED and extra colorways through the existing premium setting. The 3D calendar flips pages when its values change and respects reduced motion.
 - Before release, test on Android hardware with touch, large fonts, reduced motion, offline scanning, app restarts and a backup from the previous beta.
+
+## 2.3 beta 1
+
+- Insights → Outlook estimates four weeks per subject from the last 42 days of dated marks. Select individual classes to simulate missing them. This uses the subject's attendance units and class durations. Check official college rules before planning leave.
+- On Android, long-press the launcher and choose Widgets → AttendWise → Next class. Open the app to refresh the 14-day schedule. The launcher can delay updates. Times are printed alongside subject names.
+- Schedule → Join or share class → Create link and QR → Save or share offline file. Open the exported text file under Join or share class and review the schedule before applying.
+- With [Supabase configured](docs/MAINTAINING.md), create an encrypted backup on device A. Restore it on B and switch to that profile. Connect both to the same account, enter the passphrase and start attendance sync on both. Initial pairing unions missing marks, including prior deletions. Subsequent conflicting edits and single-device deletions pause sync. Full auto-backup and mark sync are separate modes. For timetable changes use a fresh full backup and restore. Keep both apps open during sync.
+- Android Pro supports monthly and annual prices from Google Play. The unconfigured beta stays free. Follow the [setup and license testing steps](docs/MAINTAINING.md) before any paid rollout.
