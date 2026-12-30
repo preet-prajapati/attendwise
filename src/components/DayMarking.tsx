@@ -1,3 +1,4 @@
+import {useLanguage} from '../language';
 /**
  * Fast daily attendance marking UI (spec §5.1–5.2).
  * - Present / Absent (/ Partial when the policy allows it)
@@ -15,6 +16,7 @@ import { fmtRange } from './ui';
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 export function DayMarking({ date, onSaved }: { date: string; onSaved?: () => void }) {
+  const {t}=useLanguage();
   const { data, reload, draft, setDraft, clearDraft } = useApp();
   const [partialVals, setPartialVals] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -125,23 +127,23 @@ export function DayMarking({ date, onSaved }: { date: string; onSaved?: () => vo
               {date > todayISO() && !s.cancelled ? <span className="badge info">Upcoming</span> : s.cancelled ? (
                 <span className="badge neutral">Cancelled{s.cancellationReason ? ` — ${s.cancellationReason}` : ''}</span>
               ) : (
-                <span className="mark-toggle" role="group" aria-label={`Attendance for ${s.subjectName}`}>
+                <span className="mark-toggle" role="group" aria-label={`${t("Attendance")} · ${s.subjectName} · ${fmtRange(s.startMin,s.endMin)}`}>
                   <button
                     className={'mark-btn present' + (st === 'present' ? ' active' : '')}
                     aria-pressed={st === 'present'}
                     onClick={() => setMark(s, 'present')}
-                  >✓ Present</button>
+                  >✓ {t('Present')}</button>
                   <button
                     className={'mark-btn absent' + (st === 'absent' ? ' active' : '')}
                     aria-pressed={st === 'absent'}
                     onClick={() => setMark(s, 'absent')}
-                  >✗ Absent</button>
+                  >✗ {t('Absent')}</button>
                   {policyForSubject(data.subjects.find(sub => sub.id === s.subjectId), policy).allowPartial && (
                     <button
                       className={'mark-btn partial' + (st === 'partial' ? ' active' : '')}
                       aria-pressed={st === 'partial'}
                       onClick={() => setMark(s, 'partial')}
-                    >◐ Partial</button>
+                    >◐ {t('Partial')}</button>
                   )}
                 </span>
               )}
@@ -188,17 +190,16 @@ export function DayMarking({ date, onSaved }: { date: string; onSaved?: () => vo
       {markable.length > 0 && (
         <div className="btn-row">
           <button className="btn primary" disabled={busy} onClick={() => void save()}>
-            {busy ? 'Saving…' : hasDraft ? 'Submit / Save attendance' : 'Save attendance'}
+            {busy ? t('Saving…') : hasDraft && t('Save attendance')==='Save attendance' ? 'Submit / Save attendance' : t('Save attendance')}
           </button>
           {hasDraft && (
-            <button className="btn" onClick={() => { setPartialVals({}); clearDraft(date); }}>Discard draft</button>
+            <button className="btn" onClick={() => { setPartialVals({}); clearDraft(date); }}>{t('Discard draft')}</button>
           )}
         </div>
       )}
       {msg && <p className="hint mt" role="status">{msg}</p>}
       <p className="hint mt">
-        Unmarked sessions stay pending and are never counted automatically. Your selections are
-        draft-saved on this device until you press save.
+        {t('Marks stay in draft until you save. Unmarked classes remain pending.')}
       </p>
     </div>
   );

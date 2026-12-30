@@ -1,3 +1,4 @@
+import {useLanguage} from './language';
 /**
  * AttendWise app shell: hash-based routing + mobile-first bottom navigation.
  */
@@ -68,6 +69,7 @@ function ProfilePicker() {
 }
 
 export default function App() {
+  const {t,lang}=useLanguage();
   const { ready, data, theme, setTheme, reload } = useApp();
   useEffect(()=>scheduleBackup(data),[data]);
   useEffect(()=>{
@@ -163,8 +165,8 @@ export default function App() {
         <a className="brand" href="#/"><img className="logo" src="./favicon.svg" alt=""/>
           <strong className="wordmark">AttendWise</strong></a>
         <div className="header-spacer"/>
-        <a className="shortcut" href="#/subjects" aria-label="Subjects"><BookOpen size={20}/><span>Subjects</span></a>
-        <a className="shortcut" href="#/assistant" aria-label="Ask"><MessageCircle size={20}/><span>Ask</span></a>
+        <a className="shortcut" href="#/subjects" aria-label={t('Subjects')}><BookOpen size={20}/><span>{t('Subjects')}</span></a>
+        <a className="shortcut" href="#/assistant" aria-label={t('Ask')}><MessageCircle size={20}/><span>{t('Ask')}</span></a>
         <button className="round" aria-label={theme==='light'?'Dark mode':'Light mode'}
           onClick={()=>setTheme(theme==='light'?'dark':'light')}>{theme==='light'?<Moon size={20}/>:<Sun size={20}/>}</button>
       </header>
@@ -174,7 +176,7 @@ export default function App() {
 
       {tourOpen && <Tour onClose={() => setTourOpen(false)} />}
 
-      <nav className="bottom-nav" aria-label="Main navigation">
+      <nav lang={lang} className="bottom-nav" aria-label="Main navigation">
         {NAV.map((n) => {
           const active = n.page === route.page ||
             (['subjects','subject'].includes(route.page) && n.page === 'timetable') ||
@@ -183,7 +185,7 @@ export default function App() {
           return (
             <a key={n.href} href={n.href} className={active ? 'active' : ''} aria-current={active ? 'page' : undefined}>
               <n.Icon size={22} strokeWidth={active?2.45:1.85} aria-hidden="true"/>
-              <span>{n.label}</span>
+              <span lang={lang}>{t(n.label)}</span>
             </a>
           );
         })}

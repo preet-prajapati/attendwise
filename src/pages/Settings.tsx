@@ -1,3 +1,4 @@
+import {useLanguage,changeLanguage} from '../language';
 /**
  * Settings (spec §8.5): profile, college info, attendance rules, working
  * days, notifications, theme, backup/restore, export, account management.
@@ -22,6 +23,7 @@ import { AISettings } from './AISettings';
 const ALL_DAYS: Weekday[] = [1, 2, 3, 4, 5, 6, 7];
 
 export function Settings() {
+  const {t,lang}=useLanguage();
   const { data, reload, theme, setTheme, profiles, switchProfile, deleteProfile, updateConfig } = useApp();
   const [accent,setAccent]=useState(()=>localStorage.getItem('attendwise.accent')||'');
   const fileRef = useRef<HTMLInputElement>(null);
@@ -111,7 +113,7 @@ export function Settings() {
       </section>
       <div className="day-filters">
         {['Overview','Rules','App','Data'].map(tab=>
-          <button key={tab} onClick={()=>setSection(tab)} aria-pressed={section===tab}>{tab}</button>)}
+          <button key={tab} onClick={()=>setSection(tab)} aria-pressed={section===tab}>{t(tab)}</button>)}
       </div>
       <div hidden={section!=='Overview'}>
       <p className="hint">AttendWise 2.5 · Open Source Edition · <a href="https://github.com/preet-prajapati/attendwise">Source code</a></p>
@@ -229,6 +231,12 @@ export function Settings() {
       <div hidden={section!=='App'}>
       <div className="card">
         <h2>Appearance & notifications</h2>
+        <label className="field"><span>Language · भाषा · ભાષા</span>
+          <select value={lang} onChange={e=>changeLanguage(e.target.value)}>
+            <option value="en">English</option><option value="hi">हिन्दी</option><option value="gu">ગુજરાતી</option>
+          </select>
+        </label>
+        <p className="hint">Navigation and daily marking controls are translated. Detailed tools remain in English.</p>
         {android && <p className="hint">Long-press your home screen → Widgets → AttendWise. Choose attendance totals or Next class. The latter shows subject names and times from the next 14 days. Open the app to refresh.</p>}
         <div className="field"><span>Color themes</span>
           <div className="swatches">{[['','Ocean','#394bdc','#85aeff'],['iris','Iris','#6931a1','#e2aafa'],['forest','Forest','#07514b','#2aa888'],['sunset','Sunset','#982844','#ff9355'],['aurora','Aurora','#143568','#32d8ca'],['plum','Plum','#51144f','#f45b9b']].map(([id,name,a,b])=>

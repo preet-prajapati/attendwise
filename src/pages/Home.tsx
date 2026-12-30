@@ -1,3 +1,4 @@
+import {useLanguage} from '../language';
 import { ArrowDown, ArrowUp, SlidersHorizontal } from 'lucide-react';
 import { Modal } from '../components/ui';
 import { Awards, Heatmap } from '../components/Activity';
@@ -16,6 +17,7 @@ import { WeekAtGlance } from '../components/WeekAtGlance';
 import { computeStreaks } from '../core/streaks';
 
 export function Home() {
+  const {t,lang}=useLanguage();
   const { calendar, reload, draft, addCancellation } = useApp();
   const d = useDerived();
   const [now,setNow] = useState(() => new Date());
@@ -61,8 +63,8 @@ export function Home() {
   });
   return <>
     <div className="greeting">
-      <div><div className="kicker">{now.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})}</div>
-        <h1>Good {hour<12?'morning':hour<17?'afternoon':'evening'}{name && name!=='Student'?', '+name:''}</h1>
+      <div><div className="kicker">{now.toLocaleDateString(lang==='en'?undefined:lang,{weekday:'long',day:'numeric',month:'long'})}</div>
+        <h1>{t(hour<12?'Good morning':hour<17?'Good afternoon':'Good evening')}{name && name!=='Student'?', '+name:''}</h1>
       </div>
       <Briefing data={data} slots={upcoming} minute={minutes}/>
     </div>
@@ -73,16 +75,16 @@ export function Home() {
         <span className="square"><Clock3/></span>
         <div><span className="kicker">{live?'In class':eta!==null && eta<60?'In '+eta+' min':'Up next'}</span>
           <strong>{next.subjectName}</strong>
-          <span>{next.date===today?'Today':fromISO(next.date).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})} · {fmtRange(next.startMin,next.endMin)}</span>
+          <span>{next.date===today?t('Today'):fromISO(next.date).toLocaleDateString(lang==='en'?undefined:lang,{weekday:'short',month:'short',day:'numeric'})} · {fmtRange(next.startMin,next.endMin)}</span>
         </div><ChevronRight/>
       </a>}
     </div>
     <section className="card agenda">
       <WeekAtGlance days={week} picked={picked} select={date=>{select(date===today?null:date);setMessage('');}}/>
-      <div className="flex-between"><h2>{picked===today?'Today':fromISO(picked).toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'})}</h2>
-        <a className="tiny-link" href={'#/calendar/'+picked}>Edit attendance <ArrowRight size={15}/></a>
+      <div className="flex-between"><h2>{picked===today?t('Today'):fromISO(picked).toLocaleDateString(lang==='en'?undefined:lang,{weekday:'long',day:'numeric',month:'short'})}</h2>
+        <a className="tiny-link" href={'#/calendar/'+picked}>{t("Edit attendance")} <ArrowRight size={15}/></a>
       </div>
-      {!day.sessions.length && <div className="empty-day">{day.holidayReason || 'No classes scheduled.'} <a href="#/timetable">Open schedule</a></div>}
+      {!day.sessions.length && <div className="empty-day">{day.holidayReason || t('No classes scheduled.')} <a href="#/timetable">{t("Open schedule")}</a></div>}
       <div key={picked} className="day-list">
       {day.sessions.map(s => {
         const color=data.subjects.find(sub=>sub.id===s.subjectId)?.color || 'var(--primary)';
@@ -92,22 +94,22 @@ export function Home() {
           <div className="class-info" style={{borderColor:color}}>
             <strong>{s.subjectName}</strong><span>{s.durationMinutes} min · Ends {fmtTime(s.endMin)}</span>
           </div>
-          {pending.includes(s) ? <div className="actions">
-            <button className="mark-btn present" disabled={busy} onClick={() => void mark([s],'present')}><Check size={17}/>Present</button>
-            <button className="mark-btn absent" disabled={busy} onClick={() => void mark([s],'absent')}><X size={17}/>Absent</button>
-            <button className="round" aria-label="Cancel class" title="Cancel class" disabled={busy} onClick={() => {
+          {pending.includes(s) ? <div className="actions" role="group" lang={lang} aria-label={s.subjectName+" · "+fmtRange(s.startMin,s.endMin)}>
+            <button className="mark-btn present" disabled={busy} onClick={() => void mark([s],'present')}><Check size={17}/>{t('Present')}</button>
+            <button className="mark-btn absent" disabled={busy} onClick={() => void mark([s],'absent')}><X size={17}/>{t('Absent')}</button>
+            <button className="round" aria-label={t('Cancel class')} title="Cancel class" disabled={busy} onClick={() => {
               if (confirm('Cancel this class? You can restore it in Attendance.'))
                 void act(() => addCancellation({ date:picked,subjectId:s.subjectId,startMin:s.startMin,endMin:s.endMin }));
             }}><Ban size={17}/></button>
           </div> : <span className={'badge '+(state==='present'?'safe':state==='absent'?'defaulter':state==='Live'?'info':'neutral')}>
-            {state==='present' && <CircleCheck size={15}/>}{state}</span>}
+            {state==='present' && <CircleCheck size={15}/>}{state==='present'?t('Present'):state==='absent'?t('Absent'):state}</span>}
         </div>;
       })}
       </div>
       {pending.length > 1 && <button disabled={busy} className="btn primary all-done" onClick={() => void mark(pending,'present')}>Mark all {pending.length} completed classes present</button>}
       {message && <div className="confirmation" role="status"><span>{message}</span> {last.length > 0 && <button className="btn small" disabled={busy} onClick={() => void act(async () => {
         await undoQuickMark(last); setLast([]); setMessage('Undone');
-      })}>Undo</button>}</div>}
+      })}>{t('Undo')}</button>}</div>}
     </section>
     <Widgets key={data.profile.id} profile={data.profile.id} cards={{
       'Subject health':<section className="card performance">
@@ -148,6 +150,7 @@ export function Home() {
 }
 
 function Widgets({profile,cards}:{profile:string;cards:Record<string,React.ReactNode>}) {
+  const {t}=useLanguage();
   const key='attendwise.home.'+profile;
   const defaults=Object.keys(cards);
   const [open,show]=useState(false);
@@ -170,7 +173,7 @@ function Widgets({profile,cards}:{profile:string;cards:Record<string,React.React
     save({...layout,order:next});
   }
   return <div className="widgets">
-    <button className="tiny-link" onClick={()=>show(true)}><SlidersHorizontal size={16}/>Customize dashboard</button>
+    <button className="tiny-link" onClick={()=>show(true)}><SlidersHorizontal size={16}/>{t('Customize dashboard')}</button>
     {order.filter(n=>!hidden.includes(n)).map(n=><div key={n}>{cards[n]}</div>)}
     {open && <Modal title="Customize dashboard" onClose={()=>show(false)}>
       <p className="hint">Your overview and daily agenda stay pinned. Choose and arrange the cards below them for this profile.</p>

@@ -439,3 +439,17 @@ summary { cursor:pointer; }
 .goal-panel progress {display:block;margin-top:10px;width:100%;accent-color:var(--fill)}
 .goal-panel summary {color:var(--primary);font-weight:750;cursor:pointer}
 .goal-panel p:last-child {margin-bottom:0}
+
+:where(button,a,summary,input,textarea,select):focus-visible {outline:3px solid var(--primary);outline-offset:3px}
+.modal-backdrop:focus {outline:none}
+.mark-toggle,.actions[role=group] {flex-wrap:wrap}
+.bottom-nav[lang] a {min-width:0;overflow-wrap:anywhere;white-space:normal;text-align:center}
+@media(max-width:355px){
+ .class-item,.session-row,.greeting,.flex-between {flex-wrap:wrap}
+ .class-item .actions {flex:1 0 100%}
+ .mark-toggle button {min-height:44px}
+ .bottom-nav[lang] {height:auto}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after {animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}

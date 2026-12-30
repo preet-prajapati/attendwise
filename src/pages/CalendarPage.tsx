@@ -1,3 +1,4 @@
+import {useLanguage} from '../language';
 /**
  * Attendance history & calendar (spec §8.3).
  * - Month grid with status colours
@@ -29,6 +30,7 @@ const KIND_LABEL: Record<CalendarEventKind, string> = {
 };
 
 export function CalendarPage({date}:{date?:string}) {
+  const {t}=useLanguage();
   const { data, addEvent, deleteEvent, addCancellation, deleteCancellation } = useApp();
   const today = todayISO();
   const initial=date && /^\d{4}-\d{2}-\d{2}$/.test(date) && toISO(fromISO(date))===date ? date : today;
@@ -61,7 +63,7 @@ export function CalendarPage({date}:{date?:string}) {
   return (
     <>
       <div className="flex-between">
-        <h1 style={{ fontSize: '1.2rem' }}>Attendance</h1>
+        <h1 style={{ fontSize: '1.2rem' }}>{t('Attendance')}</h1>
         <div className="btn-row" style={{ marginTop: 0 }}>
           <button className="btn small" onClick={()=>setAcademic(true)}>Import dates</button>
           <a className="btn small" href="#/history">History</a>

@@ -1,3 +1,4 @@
+import {useLanguage} from '../language';
 import React from 'react';
 
 export function Ring({ percent, size = 92, stroke = 9, color, label }: {
@@ -53,12 +54,29 @@ export function fmtHours(mins: number): string {
 export function Modal({ title, children, onClose }: {
   title: string; children: React.ReactNode; onClose: () => void;
 }) {
+  const {t}=useLanguage();
+  const panel=React.useRef<HTMLDivElement>(null);
+  React.useEffect(()=>{
+    const trigger=document.activeElement;
+    const dialog=panel.current;
+    dialog?.focus({preventScroll:true});
+    return ()=>{if(trigger instanceof HTMLElement && trigger.isConnected)trigger.focus({preventScroll:true});};
+  },[]);
   return (
-    <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label={title}>
+    <div ref={panel} tabIndex={-1} onKeyDown={e=>{
+      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();onClose();return;}
+      if(e.key!=='Tab')return;
+      const items=Array.from(e.currentTarget.querySelectorAll<HTMLElement>('button,input,a[href],textarea,select,summary,[tabindex="0"]'))
+        .filter(n=>!n.matches(':disabled') && n.getClientRects().length>0 && n.tabIndex>=0);
+      const first=items[0],last=items[items.length-1];
+      if(e.target===panel.current || e.target===(e.shiftKey?first:last)){
+        e.preventDefault();(e.shiftKey?last:first)?.focus();
+      }
+    }} className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label={title}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <div className="flex-between">
           <h2 style={{ margin: 0 }}>{title}</h2>
-          <button className="btn small" onClick={onClose} aria-label="Close">✕</button>
+          <button className="btn small" onClick={onClose} aria-label={t('Close')}>✕</button>
         </div>
         <div className="mt">{children}</div>
       </div>
