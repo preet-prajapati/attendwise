@@ -25,7 +25,7 @@ export function Outlook(){
       </select>
     </label>
     <div className="flex-between"><b>Now {pct(r.current)}</b><b className={risk?'warning':''}>Projected {pct(r.estimate)}</b></div>
-    <p className="hint">Target {r.target}% · {r.window.length} upcoming classes. This offline estimate assumes your rate over the last 42 days continues. It uses {r.sample} dated marks and excludes pending past classes.</p>
+    <p className="hint">Target {r.target}% · {r.window.length} upcoming classes. Offline model · {r.prediction.model}. The recent history window is 42 days. It uses {r.sample} dated marks and excludes pending past classes.</p>
     {r.sample<3 && <p>Record at least three recent classes for an estimate.</p>}
     {risk && <p className="warning">Your projected rate is below target. Prioritize the next classes and review any pending marks.</p>}
     <h3>Smart bunk planner</h3>

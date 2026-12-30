@@ -1,3 +1,4 @@
+import { predict } from './prediction';
 import { addDaysISO } from './calendar';
 import type { ProfileData } from './db';
 import { computeTotals, policyForSubject, recoveryPlan, sessionWeight } from './engine';
@@ -7,12 +8,12 @@ export function outlook(data:ProfileData,subject:Subject,slots:ScheduledSession[
   const policy=policyForSubject(subject,data.policy);
   const marks=data.records.filter(r=>r.subjectId===subject.id && !r.cancelled && r.status!=='unmarked' && (r.balance || r.date<=today));
   const current=computeTotals(marks,policy);
-  const recent=computeTotals(marks.filter(r=>!r.balance && r.date>=addDaysISO(today,-41)),policy);
   const future=slots.filter(s=>!s.cancelled && s.subjectId===subject.id);
   const window=future.filter(s=>s.date<=addDaysISO(today,27));
   const units=window.reduce((sum,s)=>sum+sessionWeight(s.durationMinutes,policy),0);
-  const estimate=recent.sessionsMarked<3 || !units || recent.percent===null ? null :
-    (100*current.attendedUnits+units*recent.percent)/(current.conductedUnits+units);
+  const prediction=predict(marks,window,today,policy);
+  const estimate=prediction.expected===null ? null :
+    (100*current.attendedUnits+units*prediction.expected)/(current.conductedUnits+units);
   const target=policy.minPercent;
   // Simulate only through the last selected absence, then find the first recovery.
   const last=window.reduce((index,s,i)=>skip.has(s.id)?i:index,-1);
@@ -34,6 +35,6 @@ export function outlook(data:ProfileData,subject:Subject,slots:ScheduledSession[
     if(100*current.attendedUnits/conducted+1e-9<target) break;
     buffer++;
   }
-  return {window,estimate,sample:recent.sessionsMarked,current:current.percent,after:after.percent,
+  return {window,estimate,prediction,sample:prediction.sample,current:current.percent,after:after.percent,
     target,buffer,low:last<0?null:low,recovery,possible:plan.achievable};
 }
