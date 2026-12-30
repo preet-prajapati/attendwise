@@ -1,0 +1,62 @@
+name: Android installation check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/android-smoke.yml', '.github/release-version']
+permissions:
+  contents: read
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci && npm run build && npx cap sync android
+      - run: bash gradlew assembleDebug --no-daemon
+        working-directory: android
+      - name: Start clean Android device and launch offline
+        run: |
+          set -euo pipefail
+          sudo chmod 666 /dev/kvm
+          image="system-images;android-34;google_apis;x86_64"
+          sdkmanager "emulator" "$image"
+          echo no | avdmanager create avd -n student -k "$image"
+          "$ANDROID_HOME/emulator/emulator" -avd student -no-audio -no-boot-anim -no-window -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          trap 'adb emu kill || true' EXIT
+          timeout 180 adb wait-for-device
+          for i in {1..90}; do
+            if adb shell getprop sys.boot_completed | grep -q 1; then break; fi
+            sleep 2
+          done
+          adb shell getprop sys.boot_completed | grep -q 1
+          app=com.preetprajapati.attendwise.debug
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          adb install "$apk"
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb shell settings put system font_scale 1.3
+          adb shell input keyevent 82
+          for attempt in 1 2; do
+            adb shell am start -W -n "$app/com.preetprajapati.attendwise.MainActivity"
+            sleep 12
+            adb shell pidof "$app"
+            adb shell uiautomator dump /sdcard/ui.xml
+            adb exec-out cat /sdcard/ui.xml > "$RUNNER_TEMP/ui.xml"
+            grep -qi 'Set up schedule' "$RUNNER_TEMP/ui.xml"
+            adb shell am force-stop "$app"
+            if [ "$attempt" = 1 ]; then adb install -r "$apk"; fi
+          done
+          adb shell dumpsys package "$app" > "$RUNNER_TEMP/package.txt"
+          grep -F SummaryProvider "$RUNNER_TEMP/package.txt"
+          grep -F NextClassProvider "$RUNNER_TEMP/package.txt"
