@@ -1,6 +1,6 @@
-# AttendWise roadmap
+# AttendWise · Project milestones
 
-These are proposed milestones. [Suggest a change](https://github.com/preet-prajapati/attendwise/issues/new/choose) with an example of the student task it would improve.
+3.0 is the final planned community release. The repository remains available for downloads, inspection and forks. No future release schedule is promised.
 
 ## 2.4 · Open Source Edition
 
@@ -18,16 +18,23 @@ These are proposed milestones. [Suggest a change](https://github.com/preet-praja
 
 ## 2.6 · Community timetables
 
-- Collect fictional layouts for different college formats
-- Improve recognition of batch splits and variable-length labs
+- Editable computing, engineering and commerce examples with batch and division selection
+- Retry for ambiguous time headers, merged lab durations, row deduplication and overlapping slot review
+- Editable rule presets for hour, period and session counting
 
 ## 2.7 · Accessibility and languages
 
-- Test TalkBack, large fonts and keyboard focus across the marking flow
-- Extract translatable strings and invite language reviews
+- Keyboard focus and Escape handling for dialogs
+- Hindi and Gujarati navigation and daily attendance controls, with detailed tools in English
+- Reduced motion and narrow-screen layout checks
 
-## 3.0 · Stable release criteria
+## 2.8 and 2.9 · Interactive dashboard
 
-- Test installation, upgrade and restore on physical Android devices
-- Establish stable, private signing and verify notifications and widgets offline
-- Resolve high-impact calculation, data loss and accessibility issues
+- 3D weekly chart, calendar satellites, updated colors and feedback
+- Weekly chart taps and keyboard controls, preserved widget preferences
+
+## 3.0 · Final distribution
+
+- Android installation workflow, automated browser tests, APK verification and public checksums
+- Private signing supported when all four Android signing secrets are configured
+- Physical-device battery behavior, offline notification delivery, launcher interaction, real-world OCR quality and TalkBack still need manual validation. See the [release guide](docs/MAINTAINING.md).

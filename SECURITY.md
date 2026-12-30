@@ -1,6 +1,6 @@
 # Reporting security issues
 
-The current 2.4 beta is the primary maintenance target. Older builds remain available for historical reference.
+3.0 is the final planned community release. No response time or future security update is guaranteed. Older builds remain available for historical reference.
 
 Use [GitHub private vulnerability reporting](https://github.com/preet-prajapati/attendwise/security/advisories/new) if enabled. If unavailable, open a public issue titled **Private security contact requested** with no technical details and wait for a private channel.
 

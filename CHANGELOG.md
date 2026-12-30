@@ -3,7 +3,17 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [3.0.0] — Final community edition
+
+- Schedule → CSV / Excel now has three fictional templates. Review batch or division labels, common lectures, duplicate rows and clashes before importing. Image scanning retries unclear time headings and splits explicitly labeled parallel labs.
+- Profile → Rules includes editable attendance policy examples. Confirm the thresholds with your institution.
+- Profile → App adds Hindi and Gujarati for primary navigation and daily marking controls. Detailed tools remain in English.
+- Home → Week in 3D compares scheduled and attended minutes. Tap a day to open it or drag the rotation slider. The calendar has interactive satellites and a celebration effect. Pause and reduced motion are supported.
+- Keyboard dialog navigation, small-screen layout and screen reader labels have been improved.
+
+Download AttendWise-3.0.0.apk for Android. First use Profile → Data → Backup JSON on your previous installation. Verify the file before uninstalling anything. If a new installation is required, restore your backup and switch to the restored profile.
+
+This is the final planned open-source version. Physical-device and TalkBack verification remain outstanding. No hosted service, paid plan or registration is required for local tracking.
 
 ## [2.5.0-beta.1] — 2026-12-30
 

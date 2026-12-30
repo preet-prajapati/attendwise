@@ -2,12 +2,19 @@
 
 The default build works offline after installation. No account or cloud setup is required. Every feature is free.
 
-## Publish a GitHub beta
+## Publish a GitHub build
 
 1. Align the beta version in package.json, package-lock.json and android/app/build.gradle. Increment the Android version code. Add a matching heading such as `## [2.4.0-beta.1]` and release notes to CHANGELOG.md.
-2. To publish, change `.github/release-version` to that version on main. The workflow accepts versions like `2.4.0-beta.1`. Run it manually on main to retry a failed build. Use a fresh version for changes after publication.
-3. The release workflow builds without cloud variables, tests the browser and Android versions and publishes a debug APK and SHA256SUMS.txt. GitHub provides source archives for the corresponding tag. The last step downloads the APK anonymously and compares bytes. The workflow needs permission to create releases. Forks must be public to pass the anonymous check.
+2. To publish, change `.github/release-version` to that version on main. The workflow accepts versions like `3.0.0` or `2.4.0-beta.1`. Only the latter is marked as a prerelease. Run it manually on main to retry a failed build. Use a fresh version for changes after publication.
+3. The release workflow builds without cloud variables, tests the browser and Android versions and publishes an APK, CERTIFICATE.txt and SHA256SUMS.txt. The APK uses private signing if all four signing secrets described below are configured. With none configured it uses debug signing. An incomplete signing setup fails the job. GitHub provides source archives for the corresponding tag. The last step downloads the APK anonymously and compares bytes. The workflow needs permission to create releases. Forks must be public to pass the anonymous check.
 4. Check the download and update the README links. Export JSON before changing a debug installation. Stable releases will need a persistent private signing key.
+
+## Final verification checklist
+
+- Check the published certificate and SHA256SUMS.txt. Retain a separately secured copy of the signing key for any future updates.
+- Run Android installation check in Actions for a clean offline launch, reinstall, larger fonts and widget registration on an API 34 emulator.
+- On a physical phone, export a fictional profile from an earlier version. Check the JSON file, install the new build, restore it into a separate profile, then compare marks, cancellations, dates and balances.
+- With TalkBack on, traverse the week, mark a class, undo it, and enter and close a dialog. Check text scaling and animations disabled. Verify real reminders offline and after reboot and place both widgets on the home screen.
 
 ## Verify a checkout
 

@@ -1,4 +1,4 @@
-name: Android beta release
+name: Android community release
 on:
   push:
     branches: [main]
@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-beta-publish
+  group: android-community-publish
   cancel-in-progress: false
 
 jobs:
@@ -35,7 +35,7 @@ jobs:
         run: |
           set -euo pipefail
           version=$(cat .github/release-version)
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]]
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]]
           test "$version" = "$(node -p "require('./package.json').version")"
           grep -F "versionName \"$version\"" android/app/build.gradle
           mkdir publish
@@ -50,10 +50,34 @@ jobs:
       - run: npx cap sync android
       - run: bash gradlew testDebugUnitTest assembleDebug --no-daemon
         working-directory: android
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk publish/app.apk
+      - name: Prepare APK and verify signing certificate
+        env:
+          STORE_BASE64: ${{ secrets.ANDROID_UPLOAD_STORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          apk=android/app/build/outputs/apk
+          if [[ -n "$STORE_BASE64$STORE_PASSWORD$KEY_ALIAS$KEY_PASSWORD" ]]; then
+            : "${STORE_BASE64:?Missing store}" "${KEY_ALIAS:?Missing alias}" "${STORE_PASSWORD:?Missing password}" "${KEY_PASSWORD:?Missing password}"
+            umask 077
+            export ATTENDWISE_UPLOAD_STORE="$RUNNER_TEMP/attendwise-upload.jks"
+            trap 'rm -f "$ATTENDWISE_UPLOAD_STORE"' EXIT
+            printf %s "$STORE_BASE64" | base64 --decode > "$ATTENDWISE_UPLOAD_STORE"
+            export ATTENDWISE_STORE_PASSWORD="$STORE_PASSWORD" ATTENDWISE_UPLOAD_ALIAS="$KEY_ALIAS" ATTENDWISE_KEY_PASSWORD="$KEY_PASSWORD"
+            (cd android && bash gradlew assembleRelease --no-daemon)
+            cp "$apk/release/app-release.apk" publish/app.apk
+            echo 'Private release signing configured.' >> publish/notes.md
+          else
+            cp "$apk/debug/app-debug.apk" publish/app.apk
+            echo 'Debug-signed community APK. Export a JSON backup before changing installations. This build is for testing and is not a Play Store release.' >> publish/notes.md
+          fi
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs publish/app.apk > publish/CERTIFICATE.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: checked-beta
+          name: checked-apk
           path: publish/
           if-no-files-found: error
 
@@ -65,8 +89,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: checked-beta
-      - name: Create a new public prerelease without replacing existing assets
+          name: checked-apk
+      - name: Create a new public release without replacing existing assets
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -76,7 +100,9 @@ jobs:
           file="AttendWise-$VERSION.apk"
           mv app.apk "$file"
           sha256sum "$file" > SHA256SUMS.txt
-          gh release create "v$VERSION" "$file" SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title "AttendWise $VERSION · Open Source Edition" --notes-file notes.md
+          flags=()
+          if [[ "$VERSION" == *-beta.* ]]; then flags+=(--prerelease); fi
+          gh release create "v$VERSION" "$file" SHA256SUMS.txt CERTIFICATE.txt --target "$GITHUB_SHA" "${flags[@]}" --title "AttendWise $VERSION · Open Source Edition" --notes-file notes.md
       - name: Verify the public APK without credentials
         env:
           VERSION: ${{ needs.verify.outputs.version }}
