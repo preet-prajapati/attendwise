@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versioning follo
 
 ## [Unreleased]
 
+## [2.5.0-beta.1] — 2026-12-30
+
+Open Insights → Outlook and choose a subject. The new on-device model compares three estimates against recent weeks. See which classes are essential to reaching your target, try different absences and review pending marks. Expand the breakdown to check how partial attendance, schedule changes and closures affect your total.
+
+All forecasting is local and free. Estimates depend on the marks and timetable you entered. The repository includes synthetic benchmarks. Physical-device testing is still pending.
+
+Download AttendWise-2.5.0-beta.1.apk for Android. This beta is debug-signed. Export and verify a JSON backup from Profile → Data before removing an older installation. Android may reject an in-place upgrade when the signing certificate changes.
+
 ## [2.4.0-beta.1] — 2026-12-30
 
 - Removed Play Billing, subscription checks and paid feature gates. All themes, trip comparisons and leave planning are free.

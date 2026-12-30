@@ -9,10 +9,12 @@ These are proposed milestones. [Suggest a change](https://github.com/preet-praja
 - Configurable self-hosted services and public Android beta downloads
 - Community templates, release checks and reproducible setup instructions
 
-## 2.5 · Offline predictions
+## 2.5 · Offline intelligence beta
 
-- Compare forecast accuracy on synthetic semesters with missing marks
-- Explain how partial classes, holidays and schedule changes affect predictions
+- Implemented rolling model comparisons and [synthetic semester benchmarks](docs/OFFLINE_INTELLIGENCE.md)
+- Added missing-mark scenarios and explanations for partial attendance, holidays, cancellations and timetable changes
+- Added four-week target calculations and essential class checks
+- Next validation step is physical-device testing with longer, irregular schedules
 
 ## 2.6 · Community timetables
 
