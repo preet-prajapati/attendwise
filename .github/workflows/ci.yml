@@ -6,6 +6,7 @@ on:
   pull_request:
 
 env:
+  VITE_CLASS_SITE: ${{ vars.CLASS_SITE }}
   VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
   VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
 jobs:

@@ -3,9 +3,10 @@ import { db,loadProfileData } from './db';
 import { reconcile } from './markSync';
 import { buildBackup,type BackupFile } from './export';
 
-const url = import.meta.env.VITE_SUPABASE_URL || '';
-const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || '';
-export const cloud = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url) && key.startsWith('sb_publishable_');
+import { cloudConfig } from './hosting';
+const config=cloudConfig(import.meta.env.VITE_SUPABASE_URL||'',import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY||'');
+const {url,key}=config??{url:'',key:''};
+export const cloud=!!config;
 let token = '';
 export const signedIn = () => !!token;
 export function signOut(){ token=''; stopAuto(); }

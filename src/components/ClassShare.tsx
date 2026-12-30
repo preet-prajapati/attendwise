@@ -1,3 +1,4 @@
+import { classLink } from '../core/hosting';
 import { download } from '../core/export';
 import { QrCode } from 'lucide-react';
 import { useState } from 'react';
@@ -36,7 +37,7 @@ export function ClassShare() {
       const encoded = encodeSchedule(snapshot);
       decodeSchedule(encoded);
       const payload = online ? await publish(encoded) : encoded;
-      const url = 'https://preet-prajapati.github.io/attendwise/#/join/'+payload;
+      const url = classLink(import.meta.env.VITE_CLASS_SITE || 'https://preet-prajapati.github.io/attendwise/',payload);
       setQr('');
       setFile(encoded);
       setLink(url);
