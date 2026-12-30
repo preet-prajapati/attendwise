@@ -116,7 +116,7 @@ export function Settings() {
           <button key={tab} onClick={()=>setSection(tab)} aria-pressed={section===tab}>{t(tab)}</button>)}
       </div>
       <div hidden={section!=='Overview'}>
-      <p className="hint">AttendWise 2.5 · Open Source Edition · <a href="https://github.com/preet-prajapati/attendwise">Source code</a></p>
+      <p className="hint">AttendWise 3.0 · Open Source Edition · <a href="https://github.com/preet-prajapati/attendwise">Source code</a></p>
       <Cloud />
 
       <div className="card">

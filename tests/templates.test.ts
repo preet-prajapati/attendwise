@@ -1,6 +1,6 @@
 import {expect,it} from 'vitest';
 import {parseTimetableCSV} from '../src/core/csvImport';
-import {splitCell,selectBatch,templates,batchSubject} from '../src/core/templates';
+import {reviewConflicts,splitCell,selectBatch,templates,batchSubject} from '../src/core/templates';
 import {period} from '../src/core/grid';
 
 it('separates parallel labs, preserving shared lectures and duration',()=>{
@@ -19,4 +19,11 @@ it('separates parallel labs, preserving shared lectures and duration',()=>{
 it('normalizes whole hour headers and OCR zeroes',()=>{
   expect(period('9 AM - 11 AM')).toEqual([540,660]);
   expect(period('O9:0O - 10:00')).toEqual([540,600]);
+});
+
+it('reports overlaps and matches previously imported lab subjects',()=>{
+  const rows=parseTimetableCSV('Mon,09:00,10:30,A1: Lab\nMon,10:00,11:00,Math\nMon,10:00,11:00,Math',[]);
+  const selected=selectBatch(rows,'A1',[{name:'Lab',id:'existing'}]);
+  expect(selected.filtered[0].matchedSubjectId).toBe('existing');
+  expect(reviewConflicts(selected.filtered).map(w=>w.split(' ')[0])).toEqual(['Overlap','Duplicate']);
 });

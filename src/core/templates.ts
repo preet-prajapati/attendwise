@@ -1,4 +1,4 @@
-import type {CsvRow} from './csvImport';
+import type {CsvRow,SubjectForMatch} from './csvImport';
 
 // Fictional examples. Slot lengths come from each row, including merged labs.
 export const templates=[
@@ -47,11 +47,33 @@ export function splitCell(lines:string[]){
   return groups.length?groups:[['']];
 }
 
-export function selectBatch(rows:CsvRow[],chosen:string){
+export function selectBatch(rows:CsvRow[],chosen:string,subjects:SubjectForMatch[]=[]){
   const tagged=rows.map(row=>({row,...batchSubject(row.subjectName||'')}));
   const options=[...new Set(tagged.map(t=>t.batch).filter(Boolean))].sort();
   const ready=!options.length||options.includes(chosen);
   const filtered=tagged.filter(t=>!t.batch||t.batch===chosen).map(({row,batch,name})=>batch?
-    {...row,subjectName:name,room:[row.room,'Batch '+batch].filter(Boolean).join(' · ')}:row);
+    {...row,subjectName:name,matchedSubjectId:row.matchedSubjectId??subjects.find(s=>s.name.trim().toLowerCase()===name.toLowerCase())?.id,room:[row.room,'Batch '+batch].filter(Boolean).join(' · ')}:row);
   return {options,ready,filtered};
+}
+
+export function reviewConflicts(rows:CsvRow[]){
+  const warnings:string[]=[];
+  const byDay=new Map<number,CsvRow[]>();
+  for(const r of rows){
+    if(r.error||!r.dayOfWeek)continue;
+    const list=byDay.get(r.dayOfWeek)||[];
+    list.push(r);byDay.set(r.dayOfWeek,list);
+  }
+  for(const list of byDay.values()){
+    let previous:CsvRow|undefined;
+    for(const r of list.sort((a,b)=>a.startMin!-b.startMin!)){
+      if(previous && previous.endMin!>r.startMin!){
+        const same=r.startMin===previous.startMin && r.endMin===previous.endMin &&
+          (r.subjectName||r.subjectCode)?.toLowerCase()===(previous.subjectName||previous.subjectCode)?.toLowerCase();
+        warnings.push((same?'Duplicate':'Overlap')+' · rows '+previous.lineNo+' and '+r.lineNo+' · '+(r.subjectName||r.subjectCode));
+      }
+      if(!previous||r.endMin!>previous.endMin!)previous=r;
+    }
+  }
+  return warnings;
 }

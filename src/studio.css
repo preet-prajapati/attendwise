@@ -491,7 +491,7 @@ summary { cursor:pointer; }
   background:linear-gradient(90deg,#aeacff4a 1px,transparent 1px),linear-gradient(#aeacff4a 1px,transparent 1px);
   background-size:23px 23px;transform:rotateX(66deg);mask-image:radial-gradient(ellipse at center,black,transparent 70%);pointer-events:none}
 .blocks {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));max-width:430px;margin:auto;transform-style:preserve-3d}
-.blocks button {position:relative;background:transparent;border:0;padding:0;height:146px;transform-style:preserve-3d;cursor:pointer;--cube:#9c95ff}
+.blocks button {perspective:500px;position:relative;background:transparent;border:0;padding:0;height:146px;transform-style:preserve-3d;cursor:pointer;--cube:#9c95ff}
 .blocks button[aria-pressed=true] {--cube:#d3fc69;color:var(--cube)}
 .blocks button>span:last-child {position:absolute;inset:auto 0 0;font-size:.72rem;font-weight:760}
 .tower {--r:clamp(7px,2.15vw,13px);position:absolute;bottom:26px;left:calc(50% - var(--r));width:calc(2 * var(--r));transform-style:preserve-3d}
@@ -508,7 +508,7 @@ summary { cursor:pointer; }
 @media(prefers-reduced-motion:no-preference){
  .tower {transition:height .55s cubic-bezier(.16,.85,.28,1.2),opacity .35s}
  .tower i {transition:background-color .25s}
- .blocks button:hover .tower {transform:translateY(-4px)}
+ .blocks button:hover .tower {bottom:30px}
  .mark-btn:active,.forecast-btn:active,.imports button:active {transform:translateY(2px) scale(.97)}
  .medals button:hover span {transform:rotateY(24deg) rotateX(-12deg)}
  .medals span {transition:transform .28s}

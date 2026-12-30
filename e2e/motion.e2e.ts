@@ -40,7 +40,7 @@ test('calendar rotation, goal, week selection and read-only class forecast',asyn
   await button('What if?').click();
   await button('Miss').click();
   await expect(page.locator('.big-score')).toHaveText('50.0%');
-  await page.getByRole('slider').press('ArrowRight');
+  await page.getByRole('slider',{name:'Number of upcoming classes'}).press('ArrowRight');
   await expect(page.locator('.big-score')).toHaveText('33.3%');
   await button('Attend').click();
   await expect(page.locator('.big-score')).toHaveText('100.0%');

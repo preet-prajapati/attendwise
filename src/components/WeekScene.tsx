@@ -25,12 +25,12 @@ export function WeekScene({days,picked}:{days:DaySchedule[];picked:string}){
     <div className="flex-between"><h2><Box size={19}/> Week in 3D</h2><b>{format(total)}</b></div>
     <div className="sky-options">{(['Scheduled','Attended'] as const).map(m=>
       <button key={m} aria-pressed={mode===m} onClick={()=>setMode(m)}>{m}</button>)}</div>
-    <div className="city"><div className="blocks" style={{transform:'rotateX(17deg) rotateY('+angle+'deg)'}}>
+    <div className="city"><div className="blocks">
       {rows.map(({day,value})=>{
         const name=fromISO(day.date).toLocaleDateString(lang,{weekday:'short'});
         return <button key={day.date} aria-pressed={day.date===active.day.date}
           aria-label={day.date+' '+mode+' '+format(value)} onClick={()=>select(day.date)}>
-          <span aria-hidden="true" className="tower" style={{height:6+value/scale*91,opacity:value?1:.4}}>
+          <span aria-hidden="true" className="tower" style={{height:6+value/scale*91,transform:'rotateX(17deg) rotateY('+angle+'deg)',pointerEvents:'none',filter:value?'none':'brightness(.55)'}}>
             <i/><i/><i/><i/>
           </span>
           <span>{name}</span>

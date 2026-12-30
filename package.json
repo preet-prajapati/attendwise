@@ -1,7 +1,7 @@
 {
   "name": "attendwise",
   "private": false,
-  "version": "2.5.0-beta.1",
+  "version": "3.0.0",
   "description": "Open-source, multi-college, duration-weighted attendance tracker for students. Local-first PWA.",
   "type": "module",
   "scripts": {

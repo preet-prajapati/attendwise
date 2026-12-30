@@ -1,4 +1,4 @@
-import {selectBatch} from '../core/templates';
+import {reviewConflicts,selectBatch} from '../core/templates';
 /**
  * Photo timetable import dialog (v0.3). The image never leaves the device:
  * tesseract.js runs entirely in a web worker (WASM OCR) and the resulting
@@ -40,7 +40,8 @@ export function OcrImportDialog({ onClose }: { onClose: () => void }) {
     [grid,text, data?.subjects],
   );
   const [batch,pickBatch]=useState('');
-  const {options,ready,filtered}=selectBatch(rows,batch);
+  const {options,ready,filtered}=selectBatch(rows,batch,data?.subjects.filter(s=>!s.archived));
+  const warnings=reviewConflicts(filtered);
   const good = importableRows(filtered);
   const errors = rows.filter((r) => r.error);
   const unresolved = Array.from(new Set(good.filter(r=>!r.matchedSubjectId).map(r=>r.subjectName?.toLowerCase())));
@@ -149,6 +150,10 @@ export function OcrImportDialog({ onClose }: { onClose: () => void }) {
       {grid && <div className="notice info">Grid detected · {good.length} slots · {Number((good.reduce((n,r)=>n+r.endMin!-r.startMin!,0)/60).toFixed(2))} hours
         <div className="small">Tap any slot to correct it. Check the start date below.</div></div>}
       {notes.map(note=><p className="hint" key={note}>{note}</p>)}
+      {ready && warnings.length>0 && <details className="notice warning" open>
+        <summary>Review {warnings.length} possible timetable conflicts</summary>
+        {warnings.slice(0,12).map(w=><p className="small" key={w}>{w}</p>)}
+      </details>}
       {options.length>0 && <label className="field"><span>Choose your batch or division · common lectures included</span>
         <select value={ready?batch:''} onChange={e=>pickBatch(e.target.value)}>
           <option value="">Choose a group</option>
@@ -191,7 +196,7 @@ export function OcrImportDialog({ onClose }: { onClose: () => void }) {
           </p>
           <table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>
             <tbody>
-              {rows.map((r) => (
+              {filtered.map((r) => (
                 <tr key={r.lineNo} style={{ opacity: r.error ? 0.55 : 1 }}>
                   <td style={{ padding: '2px 6px', whiteSpace: 'nowrap' }}>
                     {r.dayOfWeek && r.startMin!==undefined && r.endMin!==undefined ? `${weekdayName(r.dayOfWeek).slice(0, 3)} ${fmtMin(r.startMin!)}–${fmtMin(r.endMin!)}` : `line ${r.lineNo}`}

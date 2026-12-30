@@ -1,4 +1,4 @@
-import {selectBatch,templates} from '../core/templates';
+import {reviewConflicts,selectBatch,templates} from '../core/templates';
 /**
  * CSV timetable import dialog (v0.3). Parses via core/csvImport (pure +
  * tested), previews every row, and only persists through the same state
@@ -29,10 +29,11 @@ export function CsvImportDialog({ onClose }: { onClose: () => void }) {
     [text, data?.subjects],
   );
   const [batch,pickBatch]=useState('');
-  const {options,ready,filtered}=selectBatch(rows,batch);
+  const {options,ready,filtered}=selectBatch(rows,batch,data?.subjects.filter(s=>!s.archived));
+  const warnings=reviewConflicts(filtered);
   const good = importableRows(filtered);
-  const errors = rows.filter((r) => r.error);
-  const unresolved = good.filter((r) => !r.matchedSubjectId);
+  const errors = filtered.filter((r) => r.error);
+  const unresolved = Array.from(new Set(good.filter(r=>!r.matchedSubjectId).map(r=>(r.subjectName||r.subjectCode)?.toLowerCase())));
 
   const readFile = (file: File) => {
     pickBatch('');
@@ -108,6 +109,10 @@ export function CsvImportDialog({ onClose }: { onClose: () => void }) {
           onChange={(e) => { const f = e.target.files?.[0]; if (f) readFile(f); e.target.value = ''; }} />
       </div>
 
+      {ready && warnings.length>0 && <details className="notice warning" open>
+        <summary>Review {warnings.length} possible timetable conflicts</summary>
+        {warnings.slice(0,12).map(w=><p className="small" key={w}>{w}</p>)}
+      </details>}
       {options.length>0 && <label className="field"><span>Choose your batch or division · common lectures included</span>
         <select value={ready?batch:''} onChange={e=>pickBatch(e.target.value)}>
           <option value="">Choose a group</option>
@@ -160,7 +165,7 @@ export function CsvImportDialog({ onClose }: { onClose: () => void }) {
 
       {err && <p className="error-text" role="alert">{err}</p>}
       <div className="btn-row">
-        <button className="btn primary" disabled={busy || !ready || !effectiveFrom || good.length===0}
+        <button className="btn primary" disabled={busy || !ready || !effectiveFrom || good.length===0 || (unresolvedMode==='skip' && !good.some(r=>r.matchedSubjectId))}
           onClick={() => void doImport()}>
           {busy ? 'Importing…'
             : `Import ${unresolvedMode === 'create' ? good.length : good.filter((r) => r.matchedSubjectId).length} slot(s)`}
