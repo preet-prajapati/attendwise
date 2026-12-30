@@ -21,3 +21,15 @@ it('finds a same-length alternative and respects end of term',()=>{
   expect(alternative(slots,'2025-01-01','2025-01-02','2025-01-06')?.count).toBe(0);
   expect(alternative(slots,'2025-01-01','2025-01-02','2025-01-04')).toBeUndefined();
 });
+
+import { outlook } from '../src/core/outlook';
+it('uses recent weighted marks and shows recovery after a selected lab',()=>{
+  const schedule=slots.map((s,i)=>({...s,id:String(i)}));
+  const profile={...data,records:[1,2,3].map(()=>({...data.records[0],date:'2024-12-30',attendedMinutes:60,durationMinutes:60}))};
+  const r=outlook(profile,data.subjects[0],schedule,'2025-01-01',new Set(['0']));
+  expect(r.estimate).toBe(100);
+  expect(r.buffer).toBe(0);
+  expect(r.low).toBe(60);
+  expect(r.recovery.map(s=>s.id)).toEqual(['1','2','3']);
+  expect(outlook(data,data.subjects[0],schedule,'2025-01-01',new Set()).estimate).toBeNull();
+});

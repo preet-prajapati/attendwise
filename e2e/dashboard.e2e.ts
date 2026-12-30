@@ -47,6 +47,11 @@ test('plan a move and personalize the mobile dashboard',async({page})=>{
   await expect(button('2026-01-05 Full')).toHaveCount(0);
   await button('Next ten weeks').click();
   await expect(button('2026-01-05 Full')).toBeVisible();
+  await button('Outlook').click();
+  await page.locator('section .checkbox-row:visible input').first().check();
+  await expect(page.getByText(/After last miss/)).toBeVisible();
+  await button('Reset simulation').click();
+  await expect(page.getByText(/After last miss/)).toHaveCount(0);
   await nav('Profile');
   await button('App').click();
   await button('AMOLED').click();

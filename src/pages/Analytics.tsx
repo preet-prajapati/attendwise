@@ -1,3 +1,4 @@
+import { Outlook } from '../components/Outlook';
 import { Awards, Heatmap } from '../components/Activity';
 /**
  * Analytics (spec §8.4): trends, subject comparison, distribution, projections.
@@ -79,9 +80,10 @@ export function Analytics() {
     <>
       <div className="flex-between page-title"><h1>Insights</h1><a href="#/whatif" className="btn small">Simulator ↗</a></div>
       <div className="day-filters">
-        {['Trends','Plan leave','Eligibility','Activity'].map(tab=>
+        {['Trends','Plan leave','Eligibility','Activity','Outlook'].map(tab=>
           <button key={tab} onClick={()=>setSection(tab)} aria-pressed={section===tab}>{tab}</button>)}
       </div>
+      {section==='Outlook' && <Outlook/>}
       {section==='Activity' && <><Heatmap data={data}/><Awards data={data}/></>}
       <div hidden={section!=='Plan leave'}><LeavePlanner/></div>
       <div hidden={section!=='Trends'} className="trends">
