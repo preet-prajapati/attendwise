@@ -6,10 +6,10 @@
 
 Track attendance, see which classes matter most for recovery, and plan time off around your timetable. Available on Android and the web. **No ads, subscriptions or required accounts.**
 
-[![Download AttendWise 2.4 Beta 1 APK](https://img.shields.io/badge/Download_APK-2.4_Beta_1-146C43?style=for-the-badge&logo=android&logoColor=white)](https://github.com/preet-prajapati/attendwise/releases/download/v2.4.0-beta.1/AttendWise-2.4.0-beta.1.apk)
+[![Download AttendWise 2.5 Beta 1 APK](https://img.shields.io/badge/Download_APK-2.5_Beta_1-146C43?style=for-the-badge&logo=android&logoColor=white)](https://github.com/preet-prajapati/attendwise/releases/download/v2.5.0-beta.1/AttendWise-2.5.0-beta.1.apk)
 [![Open web app](https://img.shields.io/badge/Open_web_app-4146E3?style=for-the-badge)](https://preet-prajapati.github.io/attendwise/)
 
-[Release notes and checksums](https://github.com/preet-prajapati/attendwise/releases/tag/v2.4.0-beta.1) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md) · [Privacy](https://preet-prajapati.github.io/attendwise/privacy.html)
+[Release notes and checksums](https://github.com/preet-prajapati/attendwise/releases/tag/v2.5.0-beta.1) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md) · [Privacy](https://preet-prajapati.github.io/attendwise/privacy.html)
 
 <p>
   <img src="docs/previews/welcome.jpg" width="30%" alt="Set a target on the 3D calendar">
@@ -22,11 +22,17 @@ These phone previews use a fictional timetable.
 
 ## Install
 
-**Android** — [Download the APK directly](https://github.com/preet-prajapati/attendwise/releases/download/v2.4.0-beta.1/AttendWise-2.4.0-beta.1.apk) and open it on your phone. No GitHub login or ZIP extraction is needed. If prompted, allow installation from the app you used to download it. You can turn that permission off again afterward.
+**Android** — [Download the APK directly](https://github.com/preet-prajapati/attendwise/releases/download/v2.5.0-beta.1/AttendWise-2.5.0-beta.1.apk) and open it on your phone. No GitHub login or ZIP extraction is needed. If prompted, allow installation from the app you used to download it. You can turn that permission off again afterward.
 
 **Upgrading** — This is a debug-signed beta. Before uninstalling any previous build, use **Profile → Data → Backup JSON** and verify the file is saved outside the app. If Android rejects the update because the signing key changed, restore the backup into the new installation and switch to the restored profile.
 
 **Web** — [Open AttendWise](https://preet-prajapati.github.io/attendwise/) in your browser. Load the app online once to cache offline assets. Browser and Android data are separate. Use a JSON backup to move between them.
+
+## New in 2.5 · Offline intelligence
+
+Choose **Insights → Outlook** to compare recent attendance patterns, identify essential classes and test a four-week target. The app shows how pending marks, partial credit and calendar changes affect the forecast. It needs three recent dated marks and an upcoming class to show an estimate.
+
+[How forecasts work and how we tested them](docs/OFFLINE_INTELLIGENCE.md)
 
 ## What you can do
 
