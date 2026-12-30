@@ -7,7 +7,7 @@ import { uid } from './types';
 import { overallAttendance } from './engine';
 
 export const android = Capacitor.getPlatform() === 'android';
-const widget = registerPlugin<{ update(options:{summary:string}):Promise<void> }>('AttendanceWidget');
+const widget = registerPlugin<{ update(options:{summary:string;slots:string}):Promise<void> }>('AttendanceWidget');
 const key = 'attendwise.actions';
 const reminders = LocalNotifications;
 interface Action { pid:string; session:string; date:string; end:number; }
@@ -57,7 +57,11 @@ export function syncNative(data:ProfileData|null) {
     const total = data && overallAttendance(data.records,data.policy,data.subjects);
     const summary = total?.percent == null ? 'Open your schedule' :
       total.percent.toFixed(1)+'% overall · '+total.sessionsMarked+' marked';
-    await widget.update({summary}).catch(()=>undefined);
+    const today = todayISO();
+    const slots=data?expandDaySchedules(toCalendarConfig(data),data.records,today,addDaysISO(today,13))
+      .flatMap(day=>day.sessions).filter(s=>!s.cancelled && !s.record)
+      .map(s=>({name:s.subjectName,start:fromISO(s.date).setMinutes(s.startMin),end:fromISO(s.date).setMinutes(s.endMin)})):[];
+    await widget.update({summary,slots:JSON.stringify(slots)}).catch(()=>undefined);
     const pending = await reminders.getPending();
     if(pending.notifications.length) await reminders.cancel({notifications:pending.notifications.map(n=>({id:n.id}))});
     if(!data?.config.notificationsEnabled || !await nativePermission()) {
@@ -68,7 +72,6 @@ export function syncNative(data:ProfileData|null) {
     await reminders.registerActionTypes({types:[{id:'attendance',actions:[
       {id:'present',title:'Present'},{id:'absent',title:'Absent'},{id:'cancel',title:'Cancelled'},
     ]}]});
-    const today = todayISO();
     const saved:Actions = {};
     for(const [token,item] of Object.entries(actions())){
       if(item.pid===data.profile.id && item.date>=addDaysISO(today,-1) && item.date<=today &&

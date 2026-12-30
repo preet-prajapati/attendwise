@@ -217,6 +217,7 @@ export function Settings() {
       <div hidden={section!=='App'}>
       <div className="card">
         <h2>Appearance & notifications</h2>
+        {android && <p className="hint">Long-press your home screen → Widgets → AttendWise. Choose attendance totals or Next class. The latter shows subject names and times from the next 14 days. Open the app to refresh.</p>}
         {pro && <div className="field"><span>Premium themes</span>
           <div className="swatches">{[['','Ocean','#394bdc','#85aeff'],['iris','Iris','#6931a1','#e2aafa'],['forest','Forest','#07514b','#2aa888'],['sunset','Sunset','#982844','#ff9355'],['aurora','Aurora','#143568','#32d8ca'],['plum','Plum','#51144f','#f45b9b']].map(([id,name,a,b])=>
             <button key={id} aria-pressed={accent===id} onClick={()=>{

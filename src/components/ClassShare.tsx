@@ -1,3 +1,4 @@
+import { download } from '../core/export';
 import { QrCode } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../state';
@@ -13,6 +14,7 @@ export function ClassShare() {
   const [open,setOpen] = useState(!!incoming);
   const [code,setCode] = useState(incoming);
   const [link,setLink] = useState('');
+  const [file,setFile]=useState('');
   const [qr,setQr] = useState('');
   const [preview,setPreview] = useState<Schedule|null>(null);
   const [msg,setMsg] = useState('');
@@ -21,7 +23,7 @@ export function ClassShare() {
   const pid = data.profile.id;
   const close = () => {
     if(busy) return;
-    setOpen(false); setMsg(''); setPreview(null); setLink(''); setQr(''); setCode('');
+    setOpen(false); setMsg(''); setPreview(null); setLink(''); setFile(''); setQr(''); setCode('');
     if(incoming) location.hash='#/timetable';
   };
   const create = async (online=false) => {
@@ -36,6 +38,7 @@ export function ClassShare() {
       const payload = online ? await publish(encoded) : encoded;
       const url = 'https://preet-prajapati.github.io/attendwise/#/join/'+payload;
       setQr('');
+      setFile(encoded);
       setLink(url);
       if(url.length<2100) setQr(await (await import('qrcode')).toDataURL(url,{width:480,margin:4}));
       else setMsg('Use the link for this large schedule.');
@@ -60,13 +63,27 @@ export function ClassShare() {
       {cloud && signedIn() && <button className="btn" disabled={busy} onClick={()=>void create(true)}>Publish or update my class code</button>}
       {link && <>
         {qr && <img style={{width:'100%',maxWidth:310,display:'block'}} alt="Scan to open class schedule" src={qr}/>}
+        <button className="btn" disabled={busy} onClick={()=>download('AttendWise-class.aw2.txt',file,'text/plain')}>Save or share offline file</button>
         <textarea readOnly aria-label="Class link" value={link} onFocus={e=>e.target.select()}/>
         <button className="btn" onClick={()=>void navigator.clipboard?.writeText(link).then(()=>setMsg('Copied.')).catch(()=>setMsg('Select the link and copy it.'))}>Copy link</button>
         {typeof navigator.share === 'function' && <button className="btn" onClick={()=>void navigator.share({title:'AttendWise schedule',url:link}).catch(()=>{})}>Share</button>}
         <p className="hint">For offline snapshots, send a fresh link after changes. For published codes, reopen the same link to review updates.</p>
       </>}
+      <label className="field mt"><span>Open an offline class file</span>
+        <input type="file" accept=".txt,.aw2,text/plain" disabled={busy} onChange={async e=>{
+          const f=e.target.files?.[0];e.target.value='';
+          if(!f) return;
+          setBusy(true);setPreview(null);setCode('');
+          try{
+            if(f.size>20000) throw Error();
+            const text=await f.text();
+            setPreview(decodeSchedule(text));setCode(text);setMsg('');
+          }catch{setMsg('Choose an AttendWise class file under 20 KB.')}
+          finally{setBusy(false)}
+        }}/>
+      </label>
       <label className="field mt"><span>Join using a link or AW2 code</span>
-        <textarea value={code} onChange={e=>{setCode(e.target.value);setPreview(null);}}/>
+        <textarea disabled={busy} value={code} onChange={e=>{setCode(e.target.value);setPreview(null);}}/>
       </label>
       <button className="btn" disabled={!code || busy} onClick={async()=>{
         setBusy(true);
