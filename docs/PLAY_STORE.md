@@ -22,7 +22,7 @@ Use your college’s counting method. Check your official records before making 
 
 ## Before publishing
 
-Review the synthetic mobile previews in the CI store-previews artifact. Check name availability, prepare final store artwork, verify the privacy contact and provide a private support channel. Describe any paid features, renewal terms and cloud availability for the actual build.
+Review the synthetic mobile previews in the CI store-previews artifact. Check name availability, prepare final store artwork, verify the privacy contact and provide a private support channel. Check that the listing describes the free build and accurately states which optional services are configured.
 
 ## Closed beta
 

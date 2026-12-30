@@ -1,0 +1,87 @@
+name: Android beta release
+on:
+  push:
+    branches: [main]
+    paths: ['.github/release-version']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-beta-publish
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - id: meta
+        name: Check version and extract release notes
+        run: |
+          set -euo pipefail
+          version=$(cat .github/release-version)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]]
+          test "$version" = "$(node -p "require('./package.json').version")"
+          grep -F "versionName \"$version\"" android/app/build.gradle
+          mkdir publish
+          awk -v v="[$version]" '/^## /{show=($2==v);next} show{print}' CHANGELOG.md > publish/notes.md
+          grep -q '[^[:space:]]' publish/notes.md
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright test
+      - run: npx cap sync android
+      - run: bash gradlew testDebugUnitTest assembleDebug --no-daemon
+        working-directory: android
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk publish/app.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checked-beta
+          path: publish/
+          if-no-files-found: error
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: checked-beta
+      - name: Create a new public prerelease without replacing existing assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          set -euo pipefail
+          file="AttendWise-$VERSION.apk"
+          mv app.apk "$file"
+          sha256sum "$file" > SHA256SUMS.txt
+          gh release create "v$VERSION" "$file" SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title "AttendWise $VERSION · Open Source Edition" --notes-file notes.md
+      - name: Verify the public APK without credentials
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          set -euo pipefail
+          file="AttendWise-$VERSION.apk"
+          curl -fsSL --retry 5 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/$file" -o public.apk
+          cmp public.apk "$file"

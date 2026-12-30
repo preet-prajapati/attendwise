@@ -1,6 +1,13 @@
-# AttendWise 2.0 beta release guide
+# AttendWise Open Source Edition release guide
 
-The default build works offline after installation. No payment or backend configuration is required. Connected services are opt-in. Planning features remain open in builds without billing.
+The default build works offline after installation. No account or cloud setup is required. Every feature is free.
+
+## Publish a GitHub beta
+
+1. Align the beta version in package.json, package-lock.json and android/app/build.gradle. Increment the Android version code. Add a matching heading such as `## [2.4.0-beta.1]` and release notes to CHANGELOG.md.
+2. To publish, change `.github/release-version` to that version on main. The workflow accepts versions like `2.4.0-beta.1`. Run it manually on main to retry a failed build. Use a fresh version for changes after publication.
+3. The release workflow builds without cloud variables, tests the browser and Android versions and publishes a debug APK and SHA256SUMS.txt. GitHub provides source archives for the corresponding tag. The last step downloads the APK anonymously and compares bytes. The workflow needs permission to create releases. Forks must be public to pass the anonymous check.
+4. Check the download and update the README links. Export JSON before changing a debug installation. Stable releases will need a persistent private signing key.
 
 ## Verify a checkout
 
@@ -44,14 +51,9 @@ Use gradlew.bat on Windows. CI tests the production web build with Chrome. The s
 4. Each account holds one snapshot and one published class. Automatic backup runs during the enabled session. A revision conflict stops upload. Restore on another device creates a new profile. There is no simultaneous record-level merge. A lost passphrase cannot be recovered.
 5. Offline QR links contain readable schedules. Anyone with the link can read labels. Classmates must open a new snapshot or reopen a published code and confirm each update.
 
-## Optional Play subscriptions
+## Private deployments
 
-1. Configure the payments profile and create subscription product attendwise_pro and auto-renewing base plans monthly (P1M) and annual (P1Y) in Play Console. Use a single recurring price per plan. Price comes from Play. Test each plan independently. No live price or trial is configured by the code.
-2. Enable the Android Publisher API and grant a dedicated service account the minimum required permissions for purchase verification and acknowledgement for this app. Store the account JSON only as the GOOGLE_PLAY_SERVICE_ACCOUNT secret on the server.
-3. Review and deploy supabase/functions/play-verify. It accepts Play tokens without a Supabase login, so configure this function for requests without a Supabase JWT. Limit request rates, never log purchase tokens and test rejection of invalid tokens.
-4. Set the Actions variable PLAY_VERIFY_URL to the HTTPS Supabase project endpoint ending in /functions/v1/play-verify for a test Android build. The app caches entitlement up to 24 hours. Without this variable the beta stays unlocked.
-5. Use Play license testers with a signed internal build. Verify purchase, pending payment, renewal, cancellation, expired access, grace, refunds, offline use and restore on another device. Enforce paid cloud features server-side before selling hosted services. Test server lifecycle notifications before production.
-6. [Play billing guide](https://developer.android.com/google/play/billing/integrate)
+Use an HTTPS Supabase gateway origin without a path and a public publishable key or legacy anon JWT. Apply the migration and configure email OTP as above. For forks, set CLASS_SITE to the public HTTPS web app URL including its base path. This keeps shared links on the correct site. Set VITE_CLASS_SITE for local builds. Copy .env.example to .env.local and restart Vite after changes. Never add admin or service-role keys. The standard Android and CI workflows use repository variables. The public beta workflow intentionally leaves cloud services unset.
 
 ## Launch review
 
