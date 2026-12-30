@@ -10,6 +10,7 @@ export type StatusLevel = 'safe' | 'warning' | 'defaulter' | 'no_data';
 export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export interface Profile {
+  syncId?: string;
   id: string;
   name: string;
   college?: string;
@@ -51,6 +52,7 @@ export interface SubjectPolicyOverride {
 export interface Balance { attended: number; conducted: number; through: string }
 
 export interface Subject {
+  syncId?: string;
   balance?: Balance;
   id: string;
   profileId: string;

@@ -13,7 +13,7 @@ export function remapBackup(b: BackupFile) {
   const subjects = b.subjects.map(s => {
     if (s.balance && !validBalance(s.balance)) throw Error('Invalid starting totals.');
     if (!s.id || !s.name || ids.has(s.id)) throw Error('Invalid or duplicate subject.');
-    const row = copy(s);
+    const row = { ...copy(s), syncId:s.syncId||s.id };
     ids.set(s.id, row.id);
     return row;
   });
@@ -25,7 +25,7 @@ export function remapBackup(b: BackupFile) {
   // The policy primary key is an auto-incremented local database ID.
   const { id: _oldKey, ...policy } = b.policy as BackupFile['policy'] & { id?: number };
   return {
-    profile: { ...b.profile, id: profileId, createdAt: new Date().toISOString() },
+    profile: { ...b.profile, syncId:b.profile.syncId||b.profile.id, id: profileId, createdAt: new Date().toISOString() },
     policy: { ...policy, profileId }, config: { ...b.config, profileId, notificationsEnabled:false }, subjects,
     timetable: b.timetable.map(t => ({ ...copy(t), subjectId: ref(t.subjectId) })),
     events: b.events.map(copy),

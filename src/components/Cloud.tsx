@@ -18,9 +18,11 @@ export function Cloud() {
   const refresh = async()=>setRemote(await service.latest());
   useEffect(()=>{
     const update=()=>void refresh().catch(()=>setMsg('Refresh the cloud connection.'));
+    const state=()=>{toggle(service.isAuto());setMsg(service.syncing()?'Attendance sync enabled.':'Automatic updates stopped.');};
+    window.addEventListener('sync-state',state);
     if(service.signedIn()) update();
     window.addEventListener('backup-saved',update);
-    return ()=>window.removeEventListener('backup-saved',update);
+    return ()=>{window.removeEventListener('backup-saved',update);window.removeEventListener('sync-state',state);};
   },[]);
   if(!data || !service.cloud) return null;
   async function run(task:()=>Promise<string>) {
@@ -71,7 +73,15 @@ export function Cloud() {
             });}}>Delete cloud copy</button>
           </>}
         </div>
-        {service.isAuto() ? <button className="btn" onClick={()=>{service.stopAuto();toggle(false);}}>Stop auto-backup</button> :
+        {remote && pro && !service.isAuto() && <>
+          <h3>Two-way attendance sync</h3>
+          <p className="hint">Start with a backup and its restored profile on the other device. Both devices must use the same timetable. While connected and open, sync checks every 30 seconds. Missing marks are copied both ways on connection, including previously deleted marks. Later conflicting edits or one-sided deletions pause sync. Timetable and settings changes need a fresh backup.</p>
+          <button className="btn" disabled={pass.length<12} onClick={()=>{
+            if(!confirm('Merge attendance with your cloud copy? Missing marks on either side will be added.'))return;
+            service.startSync(data.profile.id,pass,reload);setPass('');
+          }}>Start attendance sync</button>
+        </>}
+        {service.isAuto() ? <button className="btn" onClick={()=>{service.stopAuto();toggle(false);}}>{service.syncing()?'Stop attendance sync':'Stop auto-backup'}</button> :
           pro && <label className="checkbox-row"><input type="checkbox" checked={automatic} onChange={e=>toggle(e.target.checked)}/>After my next backup, save changes while this profile stays open and connected</label>}
       </>}
     </fieldset>

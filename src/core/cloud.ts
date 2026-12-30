@@ -1,5 +1,7 @@
 import { type ProfileData } from './db';
-import { buildBackup } from './export';
+import { db,loadProfileData } from './db';
+import { reconcile } from './markSync';
+import { buildBackup,type BackupFile } from './export';
 
 const url = import.meta.env.VITE_SUPABASE_URL || '';
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || '';
@@ -68,7 +70,11 @@ export async function latest():Promise<Remote|null> {
   return (await request(table,'GET'))[0] ?? null;
 }
 export async function upload(profile:ProfileData,pass:string,previous:Remote|null):Promise<Remote>{
-  const payload = await seal(JSON.stringify(buildBackup(profile)),pass);
+  return saveSnapshot(buildBackup(profile),pass,previous);
+}
+async function saveSnapshot(snapshot:BackupFile,pass:string,previous:Remote|null,valid=()=>true):Promise<Remote>{
+  const payload = await seal(JSON.stringify(snapshot),pass);
+  if(!valid()) throw Error('Sync stopped.');
   const [updated] = await request(table+(previous?'?revision=eq.'+previous.revision:''),
     previous?'PATCH':'POST',{revision:crypto.randomUUID(),payload,saved_at:new Date().toISOString()});
   if(!updated) throw Error('Remote backup changed. Refresh before saving.');
@@ -80,20 +86,86 @@ export async function erase(remote:Remote){
 }
 let auto:{pid:string;pass:string;remote:Remote}|undefined;
 let timer:number|undefined;
-export function stopAuto(){window.clearTimeout(timer);auto=undefined;}
-export function isAuto(){return !!auto;}
+export function stopAuto(){
+  window.clearTimeout(timer);auto=undefined;
+  window.clearTimeout(poll);session=undefined;
+  window.dispatchEvent(new Event('sync-state'));
+}
+export function isAuto(){return !!auto||!!session;}
 export function enableAuto(pid:string,pass:string,remote:Remote){auto={pid,pass,remote};}
 export function scheduleBackup(data:ProfileData|null){
   window.clearTimeout(timer);
+  if(session){
+    if(data?.profile.id!==session.pid) stopAuto();
+    else if(!session.busy) queueSync(session,4000);
+    return;
+  }
   const job = auto;
   if(!data || !job || data.profile.id!==job.pid){stopAuto();return;}
   timer = window.setTimeout(async()=>{
     try {
-      job.remote = await upload(data,job.pass,job.remote);
+      if(!navigator.onLine){scheduleBackup(data);return;}
+      job.remote = await saveSnapshot(buildBackup(data),job.pass,job.remote,()=>auto===job);
+      if(auto!==job)return;
       window.dispatchEvent(new Event('backup-saved'));
     } catch {
+      if(auto!==job)return;
       stopAuto();
       window.alert('Auto-backup paused. Local records are safe. Check cloud status in Profile.');
     }
   },4000);
+}
+
+type Session={pid:string;pass:string;reload:()=>Promise<void>;base?:Map<string,string>;busy:boolean};
+let session:Session|undefined;
+let poll:number|undefined;
+export function syncing(){return !!session;}
+export function startSync(pid:string,pass:string,reload:()=>Promise<void>){
+  stopAuto();
+  session={pid,pass,reload,busy:false};
+  queueSync(session,0);
+  window.dispatchEvent(new Event('sync-state'));
+}
+function queueSync(job:Session,delay:number){
+  window.clearTimeout(poll);
+  poll=window.setTimeout(()=>void syncMarks(job),delay);
+}
+async function syncMarks(job:Session){
+  if(job!==session || job.busy)return;
+  if(!navigator.onLine || document.hidden){queueSync(job,10000);return;}
+  job.busy=true;
+  try{
+    const remote=await latest();
+    if(!remote) throw Error('Cloud copy missing.');
+    const snapshot:BackupFile=JSON.parse(await openBackup(remote.payload,job.pass));
+    if(snapshot.app!=='attendwise'||snapshot.version!==1)throw Error('Unsupported cloud copy.');
+    if(session!==job)return;
+    const {incoming,outgoing}=await db.transaction('rw',db.tables,async()=>{
+      const local=buildBackup(await loadProfileData(job.pid));
+      const incoming=reconcile(local,snapshot,job.base);
+      const outgoing=reconcile(snapshot,local,job.base);
+      if(session!==job)throw Error('Stopped.');
+      if(incoming.writes.length) await db.records.bulkPut(incoming.writes);
+      return {incoming,outgoing};
+    });
+    if(session!==job)return;
+    if(incoming.writes.length) await job.reload();
+    if(outgoing.writes.length){
+      const rows=new Map(snapshot.records.map(r=>[r.id,r]));
+      for(const row of outgoing.writes) rows.set(row.id,row);
+      await saveSnapshot({...snapshot,exportedAt:new Date().toISOString(),records:[...rows.values()]},
+        job.pass,remote,()=>session===job);
+    }
+    if(session!==job)return;
+    job.base=incoming.values;
+    window.dispatchEvent(new Event('backup-saved'));
+    queueSync(job,30000);
+  }catch(e){
+    if(session!==job)return;
+    if(e instanceof TypeError || (e instanceof DOMException && e.name==='TimeoutError')){
+      queueSync(job,30000);return;
+    }
+    stopAuto();
+    window.alert('Attendance sync paused. '+(e as Error).message);
+  }finally{job.busy=false;}
 }
