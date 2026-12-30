@@ -434,3 +434,8 @@ summary { cursor:pointer; }
 .missing-review,.impact-step {background:var(--surface-2);border-radius:16px;padding:12px;margin:8px 0}
 .missing-review {background:var(--primary-soft)}
 .impact-step .small {margin-top:5px;color:var(--text-2)}
+
+.goal-panel {margin:14px 0;padding:14px 16px;border-radius:16px;background:var(--surface-2);font-size:.88rem}
+.goal-panel progress {display:block;margin-top:10px;width:100%;accent-color:var(--fill)}
+.goal-panel summary {color:var(--primary);font-weight:750;cursor:pointer}
+.goal-panel p:last-child {margin-bottom:0}

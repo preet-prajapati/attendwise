@@ -33,3 +33,14 @@ it('uses recent weighted marks and shows recovery after a selected lab',()=>{
   expect(r.recovery.map(s=>s.id)).toEqual(['1','2','3']);
   expect(outlook(data,data.subjects[0],schedule,'2025-01-01',new Set()).estimate).toBeNull();
 });
+
+it('identifies the indispensable long lab and recomputes the four-week ceiling',()=>{
+  const sessions=slots.slice(0,2).map((s,i)=>({...s,id:String(i)}));
+  const profile={...data,records:[{...data.records[0],date:'2024-12-31'}]};
+  const view=(ids:string[])=>outlook(profile,data.subjects[0],sessions,'2025-01-01',new Set(ids)).goal;
+  expect(view([]).essential.map(s=>s.id)).toEqual(['0']);
+  expect(view([]).required).toBe(50);
+  expect(view(['1']).best).toBeCloseTo(100*5/6);
+  expect(view(['0']).best).toBeCloseTo(100*4/6);
+  expect(view(['0','1']).best).toBe(50);
+});

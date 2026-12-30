@@ -59,9 +59,13 @@ test('plan a move and personalize the mobile dashboard',async({page})=>{
   await expect(page.getByText(/usable weeks out of eight/)).toBeVisible();
   await page.getByText('What changed the forecast?').click();
   await expect(page.locator('.impact-step')).toHaveCount(4);
+  const ceiling=page.getByRole('progressbar',{name:'Best four-week attendance'});
+  await expect(ceiling).toHaveAttribute('value','100');
   await page.locator('section .checkbox-row:visible input').first().check();
+  await expect(ceiling).not.toHaveAttribute('value','100');
   await expect(page.getByText(/After last miss/)).toBeVisible();
   await button('Reset simulation').click();
+  await expect(ceiling).toHaveAttribute('value','100');
   await expect(page.getByText(/After last miss/)).toHaveCount(0);
   await nav('Profile');
   await button('App').click();

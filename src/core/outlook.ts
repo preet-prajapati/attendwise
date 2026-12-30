@@ -15,6 +15,15 @@ export function outlook(data:ProfileData,subject:Subject,slots:ScheduledSession[
   const estimate=prediction.expected===null ? null :
     (100*current.attendedUnits+units*prediction.expected)/(current.conductedUnits+units);
   const target=policy.minPercent;
+  // Hold the four-week denominator fixed. A class is essential if losing it
+  // alone makes the target unreachable even with perfect attendance otherwise.
+  const denominator=current.conductedUnits+units;
+  const needed=Math.max(0,denominator*target/100-current.attendedUnits);
+  const missedUnits=window.reduce((sum,s)=>sum+(skip.has(s.id)?sessionWeight(s.durationMinutes,policy):0),0);
+  const best=units?100*(current.attendedUnits+units-missedUnits)/denominator:null;
+  const essential=window.filter(s=>units+1e-9>=needed && units-sessionWeight(s.durationMinutes,policy)+1e-9<needed);
+  const goal={needed,units,best,essential,mode:policy.unitMode,partial:policy.allowPartial,missedUnits,
+    required:units?100*needed/units:null};
   // Simulate only through the last selected absence, then find the first recovery.
   const last=window.reduce((index,s,i)=>skip.has(s.id)?i:index,-1);
   const after={...current};
@@ -35,6 +44,6 @@ export function outlook(data:ProfileData,subject:Subject,slots:ScheduledSession[
     if(100*current.attendedUnits/conducted+1e-9<target) break;
     buffer++;
   }
-  return {window,estimate,prediction,sample:prediction.sample,current:current.percent,after:after.percent,
+  return {window,goal,estimate,prediction,sample:prediction.sample,current:current.percent,after:after.percent,
     target,buffer,low:last<0?null:low,recovery,possible:plan.achievable};
 }
