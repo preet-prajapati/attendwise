@@ -31,8 +31,6 @@ jobs:
           java-version: 21
       - run: npm ci
       - run: npm run build
-        env:
-          VITE_PLAY_VERIFY_URL: ${{ vars.PLAY_VERIFY_URL }}
       - run: npx cap sync android
       - run: bash gradlew testDebugUnitTest assembleDebug bundleRelease --no-daemon
         working-directory: android

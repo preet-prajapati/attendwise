@@ -5,7 +5,6 @@
 import { android, nativePermission, nativeTest } from '../core/native';
 import { useRef, useState } from 'react';
 import { Cloud } from '../components/Cloud';
-import { Pro, usePro } from '../components/Pro';
 import { useApp } from '../state';
 import { db } from '../core/db';
 import { restoreBackup } from '../core/restore';
@@ -24,7 +23,6 @@ const ALL_DAYS: Weekday[] = [1, 2, 3, 4, 5, 6, 7];
 
 export function Settings() {
   const { data, reload, theme, setTheme, profiles, switchProfile, deleteProfile, updateConfig } = useApp();
-  const pro = usePro();
   const [accent,setAccent]=useState(()=>localStorage.getItem('attendwise.accent')||'');
   const fileRef = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -116,7 +114,7 @@ export function Settings() {
           <button key={tab} onClick={()=>setSection(tab)} aria-pressed={section===tab}>{tab}</button>)}
       </div>
       <div hidden={section!=='Overview'}>
-      <Pro />
+      <p className="hint">AttendWise 2.4 · Open Source Edition · <a href="https://github.com/preet-prajapati/attendwise">Source code</a></p>
       <Cloud />
 
       <div className="card">
@@ -218,13 +216,13 @@ export function Settings() {
       <div className="card">
         <h2>Appearance & notifications</h2>
         {android && <p className="hint">Long-press your home screen → Widgets → AttendWise. Choose attendance totals or Next class. The latter shows subject names and times from the next 14 days. Open the app to refresh.</p>}
-        {pro && <div className="field"><span>Premium themes</span>
+        <div className="field"><span>Color themes</span>
           <div className="swatches">{[['','Ocean','#394bdc','#85aeff'],['iris','Iris','#6931a1','#e2aafa'],['forest','Forest','#07514b','#2aa888'],['sunset','Sunset','#982844','#ff9355'],['aurora','Aurora','#143568','#32d8ca'],['plum','Plum','#51144f','#f45b9b']].map(([id,name,a,b])=>
             <button key={id} aria-pressed={accent===id} onClick={()=>{
               setAccent(id);localStorage.setItem('attendwise.accent',id);
               window.dispatchEvent(new Event('accent'));
             }}><i style={{background:'linear-gradient(125deg,'+a+','+b+')'}}/>{name}</button>)}</div>
-        </div>}
+        </div>
         <div className="flex-between">
           <span>Theme</span>
           <div className="mark-toggle">

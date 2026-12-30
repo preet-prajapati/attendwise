@@ -7,7 +7,6 @@ import { useEffect, useRef, useState } from 'react';
 import { MarkPreview } from '../components/MarkPreview';
 import { proposeMarks, type MarkProposal } from '../core/commands';
 import { trips, dailyBrief, tripLength } from '../core/coach';
-import { usePro } from '../components/Pro';
 import { planLeave,forecastSlots,horizon } from '../core/planner';
 import { todayISO,addDaysISO,toISO } from '../core/calendar';
 import { useApp } from '../state';
@@ -45,7 +44,6 @@ export function hashQuery(key: string): string | null {
 export function Assistant() {
   const { data,draft } = useApp();
   const [review,setReview]=useState<{proposal:MarkProposal;question:string}|null>(null);
-  const pro=usePro();
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -89,7 +87,6 @@ export function Assistant() {
       }
       const length=tripLength(q);
       if(length!==null){
-        if(!pro){local('Trip comparisons are available with Pro.');return;}
         if(length<1 || length>31){local('Choose a trip of 1 to 31 days.');return;}
         const slots=forecastSlots(data);
         if(!slots.length){local('Add upcoming classes before comparing trips.');return;}

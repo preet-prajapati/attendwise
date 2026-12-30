@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react';
 import { BookOpen, MessageCircle, Sun, Moon, House, CalendarDays, ChartNoAxesColumn, CircleUserRound, CircleCheckBig, type LucideIcon } from 'lucide-react';
 import { android, listenNative, syncNative } from './core/native';
 import { scheduleBackup } from './core/cloud';
-import { BillingSync, usePro } from './components/Pro';
 import { useApp } from './state';
 import { maybeNotifyToday, maybeWeeklySummary } from './core/notifications';
 import { Tour } from './components/Tour';
@@ -70,14 +69,13 @@ function ProfilePicker() {
 
 export default function App() {
   const { ready, data, theme, setTheme, reload } = useApp();
-  const pro = usePro();
-  useEffect(()=>scheduleBackup(pro ? data : null),[data,pro]);
+  useEffect(()=>scheduleBackup(data),[data]);
   useEffect(()=>{
-    const apply = () => { document.documentElement.dataset.accent = pro ? localStorage.getItem('attendwise.accent') || '' : ''; };
+    const apply = () => { document.documentElement.dataset.accent = localStorage.getItem('attendwise.accent') || ''; };
     apply();
     window.addEventListener('accent',apply);
     return ()=>window.removeEventListener('accent',apply);
-  },[pro]);
+  },[]);
   const [nativeProblem,setNativeProblem] = useState(false);
   useEffect(() => listenNative(reload),[reload]);
   useEffect(() => {
@@ -160,7 +158,7 @@ export default function App() {
 
   return (
     <div className="app-shell workspace">
-      <BillingSync />
+
       <header className="app-header">
         <a className="brand" href="#/"><img className="logo" src="./favicon.svg" alt=""/>
           <strong className="wordmark">AttendWise</strong></a>

@@ -1,13 +1,11 @@
 import { useEffect,useState } from 'react';
 import { useApp } from '../state';
-import { usePro } from './Pro';
 import { importBackup } from '../core/export';
 import { restoreBackup } from '../core/restore';
 import * as service from '../core/cloud';
 
 export function Cloud() {
   const {data,reload} = useApp();
-  const pro = usePro();
   const [email,setEmail] = useState('');
   const [otp,setOtp] = useState('');
   const [pass,setPass] = useState('');
@@ -51,7 +49,7 @@ export function Cloud() {
         <p>{remote ? 'Saved '+new Date(remote.saved_at).toLocaleString() : 'No snapshot loaded.'}</p>
         <label className="field"><span>Backup passphrase (12+ characters)</span><input type="password" autoComplete="off" value={pass} onChange={e=>setPass(e.target.value)}/></label>
         <div className="btn-row">
-          {pro && <button className="btn primary" disabled={remote===undefined || pass.length<12 || service.isAuto()} onClick={()=>{
+          <button className="btn primary" disabled={remote===undefined || pass.length<12 || service.isAuto()} onClick={()=>{
             if(remote===undefined) return;
             if(remote && !confirm('Replace the current remote snapshot with this profile?')) return;
             void run(async()=>{
@@ -61,7 +59,7 @@ export function Cloud() {
               if(automatic) service.enableAuto(data.profile.id,pass,saved);
               setPass('');return 'Encrypted backup saved.';
             });
-          }}>Back up this profile</button>}
+          }}>Back up this profile</button>
           {remote && <>
             <button className="btn" onClick={()=>void run(async()=>{
               const result = await importBackup(await service.openBackup(remote.payload,pass),restoreBackup);
@@ -73,7 +71,7 @@ export function Cloud() {
             });}}>Delete cloud copy</button>
           </>}
         </div>
-        {remote && pro && !service.isAuto() && <>
+        {remote && !service.isAuto() && <>
           <h3>Two-way attendance sync</h3>
           <p className="hint">Start with a backup and its restored profile on the other device. Both devices must use the same timetable. While connected and open, sync checks every 30 seconds. Missing marks are copied both ways on connection, including previously deleted marks. Later conflicting edits or one-sided deletions pause sync. Timetable and settings changes need a fresh backup.</p>
           <button className="btn" disabled={pass.length<12} onClick={()=>{
@@ -82,7 +80,7 @@ export function Cloud() {
           }}>Start attendance sync</button>
         </>}
         {service.isAuto() ? <button className="btn" onClick={()=>{service.stopAuto();toggle(false);}}>{service.syncing()?'Stop attendance sync':'Stop auto-backup'}</button> :
-          pro && <label className="checkbox-row"><input type="checkbox" checked={automatic} onChange={e=>toggle(e.target.checked)}/>After my next backup, save changes while this profile stays open and connected</label>}
+          <label className="checkbox-row"><input type="checkbox" checked={automatic} onChange={e=>toggle(e.target.checked)}/>After my next backup, save changes while this profile stays open and connected</label>}
       </>}
     </fieldset>
     <p role="status">{busy?'Working…':msg}</p>
