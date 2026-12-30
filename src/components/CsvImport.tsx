@@ -1,3 +1,4 @@
+import {selectBatch,templates} from '../core/templates';
 /**
  * CSV timetable import dialog (v0.3). Parses via core/csvImport (pure +
  * tested), previews every row, and only persists through the same state
@@ -27,11 +28,14 @@ export function CsvImportDialog({ onClose }: { onClose: () => void }) {
     () => (text.trim() ? parseTimetableCSV(text, data?.subjects ?? []) : []),
     [text, data?.subjects],
   );
-  const good = importableRows(rows);
+  const [batch,pickBatch]=useState('');
+  const {options,ready,filtered}=selectBatch(rows,batch);
+  const good = importableRows(filtered);
   const errors = rows.filter((r) => r.error);
   const unresolved = good.filter((r) => !r.matchedSubjectId);
 
   const readFile = (file: File) => {
+    pickBatch('');
     if (/\.xlsx$/i.test(file.name)) {
       setBusy(true);
       setErr(null);
@@ -47,6 +51,7 @@ export function CsvImportDialog({ onClose }: { onClose: () => void }) {
 
   const doImport = async () => {
     setErr(null);
+    if(!ready || !effectiveFrom)return;
     const importable = unresolvedMode === 'create'
       ? good
       : good.filter((r) => r.matchedSubjectId);
@@ -76,6 +81,16 @@ export function CsvImportDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal title="Spreadsheet · first sheet" onClose={onClose}>
+      <label className="field"><span>Community templates · editable examples</span>
+        <select value="" disabled={busy} onChange={e=>{
+          const item=templates.find(t=>t.name===e.target.value);
+          if(item && (!text.trim() || confirm('Replace the current draft?'))){pickBatch('');setText(item.csv);setErr(null);}
+        }}>
+          <option value="">Start from a template</option>
+          {templates.map(t=><option key={t.name}>{t.name}</option>)}
+        </select>
+      </label>
+      <p className="hint">Use A1: Math Lab or Division B: Economics for separate groups.</p>
       <p className="hint">One row per weekly slot. Download the template, fill it in,
         then paste or upload. Times accept 24h or AM/PM; days accept Mon…Sun or 1–7.</p>
 
@@ -93,6 +108,12 @@ export function CsvImportDialog({ onClose }: { onClose: () => void }) {
           onChange={(e) => { const f = e.target.files?.[0]; if (f) readFile(f); e.target.value = ''; }} />
       </div>
 
+      {options.length>0 && <label className="field"><span>Choose your batch or division · common lectures included</span>
+        <select value={ready?batch:''} onChange={e=>pickBatch(e.target.value)}>
+          <option value="">Choose a group</option>
+          {options.map(o=><option key={o}>{o}</option>)}
+        </select>
+      </label>}
       <textarea
         rows={5}
         placeholder="Paste CSV rows here…"
@@ -123,7 +144,7 @@ export function CsvImportDialog({ onClose }: { onClose: () => void }) {
           </p>
           <table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>
             <tbody>
-              {rows.map((r) => (
+              {filtered.map((r) => (
                 <tr key={r.lineNo} style={{ opacity: r.error ? 0.55 : 1 }}>
                   <td style={{ padding: '2px 6px', whiteSpace: 'nowrap' }}>
                     {r.dayOfWeek ? `${weekdayName(r.dayOfWeek).slice(0, 3)} ${fmtMin(r.startMin!)}–${fmtMin(r.endMin!)}` : `line ${r.lineNo}`}
@@ -139,7 +160,7 @@ export function CsvImportDialog({ onClose }: { onClose: () => void }) {
 
       {err && <p className="error-text" role="alert">{err}</p>}
       <div className="btn-row">
-        <button className="btn primary" disabled={busy || importableRows(rows).length === 0}
+        <button className="btn primary" disabled={busy || !ready || !effectiveFrom || good.length===0}
           onClick={() => void doImport()}>
           {busy ? 'Importing…'
             : `Import ${unresolvedMode === 'create' ? good.length : good.filter((r) => r.matchedSubjectId).length} slot(s)`}

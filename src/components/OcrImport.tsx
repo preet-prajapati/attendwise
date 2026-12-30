@@ -1,3 +1,4 @@
+import {selectBatch} from '../core/templates';
 /**
  * Photo timetable import dialog (v0.3). The image never leaves the device:
  * tesseract.js runs entirely in a web worker (WASM OCR) and the resulting
@@ -38,14 +39,16 @@ export function OcrImportDialog({ onClose }: { onClose: () => void }) {
     () => (text.trim() ? (grid?parseTimetableCSV:parseOcrText)(text, data?.subjects ?? []) : []),
     [grid,text, data?.subjects],
   );
-  const good = importableRows(rows);
+  const [batch,pickBatch]=useState('');
+  const {options,ready,filtered}=selectBatch(rows,batch);
+  const good = importableRows(filtered);
   const errors = rows.filter((r) => r.error);
   const unresolved = Array.from(new Set(good.filter(r=>!r.matchedSubjectId).map(r=>r.subjectName?.toLowerCase())));
   const count=unresolvedMode==='create'?good.length:good.filter(r=>r.matchedSubjectId).length;
 
   const onPickFile = async (file: File) => {
     setErr(null);
-    setGrid(false);setNotes([]);setEffectiveFrom(todayISO());
+    pickBatch('');setGrid(false);setNotes([]);setEffectiveFrom(todayISO());
     const isPdf = /\.pdf$/i.test(file.name);
     setImageUrl(isPdf ? null : URL.createObjectURL(file));
     setText('');
@@ -73,6 +76,7 @@ export function OcrImportDialog({ onClose }: { onClose: () => void }) {
   const doImport = async () => {
     setErr(null);
     if(!effectiveFrom || (grid && errors.length)) return;
+    if(!ready || !effectiveFrom)return;
     const importable = unresolvedMode === 'create'
       ? good
       : good.filter((r) => r.matchedSubjectId);
@@ -145,6 +149,12 @@ export function OcrImportDialog({ onClose }: { onClose: () => void }) {
       {grid && <div className="notice info">Grid detected · {good.length} slots · {Number((good.reduce((n,r)=>n+r.endMin!-r.startMin!,0)/60).toFixed(2))} hours
         <div className="small">Tap any slot to correct it. Check the start date below.</div></div>}
       {notes.map(note=><p className="hint" key={note}>{note}</p>)}
+      {options.length>0 && <label className="field"><span>Choose your batch or division · common lectures included</span>
+        <select value={ready?batch:''} onChange={e=>pickBatch(e.target.value)}>
+          <option value="">Choose a group</option>
+          {options.map(o=><option key={o}>{o}</option>)}
+        </select>
+      </label>}
       {grid && <GridReview text={text} rows={rows} positions={positions}
         change={(value,next)=>{setPositions(next);setText(value);}}/>}
       {grid && errors.length>0 && <p className="error-text" role="alert">Correct or remove {errors.length} incomplete slots to continue.</p>}
@@ -198,7 +208,7 @@ export function OcrImportDialog({ onClose }: { onClose: () => void }) {
       {err && <p className="error-text" role="alert">{err}</p>}
       <div className="btn-row">
         <button className="btn primary"
-          disabled={busy || !effectiveFrom || count===0 || (grid && errors.length>0)}
+          disabled={busy || !ready || !effectiveFrom || good.length===0 || count===0 || (grid && errors.length>0)}
           onClick={() => void doImport()}>
           {busy && progress !== null ? 'Reading…'
             : busy ? 'Importing…'

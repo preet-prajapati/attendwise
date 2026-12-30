@@ -1,3 +1,4 @@
+import {splitCell} from './templates';
 import { PSM } from 'tesseract.js';
 import { detectGrid, ignored, readDay, period, subjectText, asCsv, timeText, type Rect } from './grid';
 import { localWorker } from './localOcr';
@@ -79,8 +80,13 @@ export async function scan(file:File,progress:(n:number)=>void,signal:AbortSigna
       progress(.1+.89*step++/total);
       if(col.right-col.left<typical*.36){times.push(null);continue;}
       const head=await read(col,true);
-      const raw=head?.lines.join(' ')||'';
-      const range=period(raw,last);
+      let raw=head?.lines.join(' ')||'';
+      let range=period(raw,last);
+      if(!range && !ignored.test(raw)){
+        const retry=await read(col);
+        const alternative=retry?.lines.join(' ')||'';
+        if(period(alternative,last)){raw=alternative;range=period(raw,last);}
+      }
       times.push(range);
       if(range) last=range[1];
       else if(!ignored.test(raw)) notes.push('Check time column '+times.length+' ('+(raw||'unreadable')+').');
@@ -96,7 +102,7 @@ export async function scan(file:File,progress:(n:number)=>void,signal:AbortSigna
         progress(.1+.89*step++/total);
         const block=await read(cell);
         if(!block) continue;
-        const [first='',...detail]=block.lines;
+        for(const [first='',...detail] of splitCell(block.lines)){
         const name=subjectText(first);
         if(ignored.test(name)) continue;
         const valid=/[A-Za-z]/.test(name) && !/^\(|^(?:lab|l)-?\d+$/i.test(name);
@@ -107,6 +113,7 @@ export async function scan(file:File,progress:(n:number)=>void,signal:AbortSigna
         positions.push({row:i,first:cell.first,last:cell.last,check:block.confidence<65});
         result.push(asCsv([day?String(day):'',start?timeText(start[0]):'',
           end && complete?timeText(end[1]):'',valid?name:'','',room]));
+        }
       }
     }
     if(uncertain) notes.push('Check spelling carefully. '+uncertain+' cells had low OCR confidence.');

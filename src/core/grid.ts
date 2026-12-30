@@ -67,7 +67,9 @@ export function readDay(raw:string) {
 }
 
 export function period(raw:string,previous=0):[number,number]|null{
-  const text=raw.toLowerCase().replace(/([0-9])[.,:]\s*([0-9]{2})/g,'$1:$2')
+  const text=raw.toLowerCase().replace(/[oO](?=\d[.:,])|(?<=[.:,\d])o(?=\d|\b)/g,'0')
+    .replace(/(\d{1,2})\s*([ap])\.?m\b/g,(match,h,a,index,source)=>source[index-1] && /[.:,\d]/.test(source[index-1])?match:h+':00'+a+'m')
+    .replace(/([0-9])[.,:]\s*([0-9]{2})/g,'$1:$2')
     .replace(/([ap])\.?\s*m\.?/g,'$1m');
   const matches=[...text.matchAll(/(\d{1,2}):(\d{2})\s*([ap]m)?/g)];
   if(matches.length!==2) return null;

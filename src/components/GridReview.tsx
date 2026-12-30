@@ -26,6 +26,14 @@ export function GridReview({text,rows,positions,change}:{
     }).join('\n'),positions);
   }
   return <section className="grid-review">
+    <button className="btn small" type="button" onClick={()=>{
+      const seen=new Set<string>();
+      const keep=lines.map(fields=>{
+        const key=JSON.stringify(fields.map(v=>v.trim().toLowerCase()));
+        const unique=!seen.has(key);seen.add(key);return unique;
+      });
+      change(lines.filter((_,i)=>keep[i]).map(asCsv).join('\n'),positions.filter((_,i)=>keep[i]));
+    }}>Remove duplicate rows</button>
     <label className="checkbox-row small">
       <input type="checkbox" checked={shared} onChange={e=>setShared(e.target.checked)}/>
       Apply weekday and time corrections to all cells sharing that heading
@@ -34,7 +42,7 @@ export function GridReview({text,rows,positions,change}:{
       {rows.map((r,i)=>{
         const fields=lines[i];
         const p=positions[i];
-        return <details open={p?.row===newId && newId!==undefined?true:undefined} key={p?p.row+'-'+p.first:i}>
+        return <details open={p?.row===newId && newId!==undefined?true:undefined} key={p?p.row+'-'+p.first+'-'+i:i}>
           <summary>
             <span>{r.dayOfWeek?weekdayName(r.dayOfWeek).slice(0,3):'Day?'} · {fields[1]||'?'}–{fields[2]||'?'}</span>
             <b>{fields[3]||'Subject?'}</b><ChevronDown size={16}/>

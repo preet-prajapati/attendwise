@@ -144,6 +144,20 @@ export function Settings() {
       <div hidden={section!=='Rules'}>
       <div className="card">
         <h2>Attendance rules</h2>
+        <label className="field"><span>College policy template</span>
+          <select value="" onChange={e=>{
+            if(!e.target.value)return;
+            const [unitMode,target,minutes]=e.target.value.split(',');
+            setPolicy({...policy,unitMode:unitMode as UnitMode,minPercent:target,warningPercent:String(+target-5),
+              defaulterPercent:String(+target-10),periodLengthMinutes:minutes});
+          }}>
+            <option value="">Choose an example</option>
+            <option value="hours,75,60">Credit hours · 75%</option>
+            <option value="periods,80,50">50-minute periods · 80%</option>
+            <option value="sessions,75,60">Class count · 75%</option>
+          </select>
+        </label>
+        <p className="hint">Examples only. Check the thresholds against your college rules before saving.</p>
         <p className="hint">Thresholds define colour bands in this app. They are informational —
           not an official college decision.</p>
         <div className="form-grid">
