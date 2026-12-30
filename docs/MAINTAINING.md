@@ -51,6 +51,8 @@ Use gradlew.bat on Windows. CI tests the production web build with Chrome. The s
 4. Each account holds one snapshot and one published class. Automatic backup runs during the enabled session. A revision conflict stops upload. Restore on another device creates a new profile. There is no simultaneous record-level merge. A lost passphrase cannot be recovered.
 5. Offline QR links contain readable schedules. Anyone with the link can read labels. Classmates must open a new snapshot or reopen a published code and confirm each update.
 
+Create an encrypted backup on device A. Restore it on B and switch to that profile. Connect both to the same account, enter the passphrase and start attendance sync on both. Initial pairing unions missing marks, including prior deletions. Subsequent conflicting edits and single-device deletions pause sync. Full auto-backup and mark sync are separate modes. For timetable changes use a fresh full backup and restore. Keep both apps open during sync.
+
 ## Private deployments
 
 Use an HTTPS Supabase gateway origin without a path and a public publishable key or legacy anon JWT. Apply the migration and configure email OTP as above. For forks, set CLASS_SITE to the public HTTPS web app URL including its base path. This keeps shared links on the correct site. Set VITE_CLASS_SITE for local builds. Copy .env.example to .env.local and restart Vite after changes. Never add admin or service-role keys. The standard Android and CI workflows use repository variables. The public beta workflow intentionally leaves cloud services unset.

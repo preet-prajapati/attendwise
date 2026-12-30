@@ -1,14 +1,15 @@
-# AttendWise 2.3 Beta
+# AttendWise · Open Source Edition
 
-[![Download AttendWise 2.3 Beta APK for Android](https://img.shields.io/badge/Download_APK-2.3_Beta_1-146C43?style=for-the-badge&logo=android&logoColor=white)](https://github.com/preet-prajapati/attendwise/releases/download/v2.3.0-beta.1/AttendWise-2.3.0-beta.1.apk)
+[![Tests and web build](https://github.com/preet-prajapati/attendwise/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/preet-prajapati/attendwise/actions/workflows/ci.yml)
+[![Android build](https://github.com/preet-prajapati/attendwise/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/preet-prajapati/attendwise/actions/workflows/android.yml)
+[![License MIT](https://img.shields.io/badge/license-MIT-5145CD)](LICENSE)
 
-[Direct APK download](https://github.com/preet-prajapati/attendwise/releases/download/v2.3.0-beta.1/AttendWise-2.3.0-beta.1.apk) · [Release notes and SHA-256 checksum](https://github.com/preet-prajapati/attendwise/releases/tag/v2.3.0-beta.1)
+Track attendance, see which classes matter most for recovery, and plan time off around your timetable. Available on Android and the web. **No ads, subscriptions or required accounts.**
 
-No GitHub account required. This is a debug-signed Android beta. Export your attendance data before uninstalling an older build.
+[![Download AttendWise 2.4 Beta 1 APK](https://img.shields.io/badge/Download_APK-2.4_Beta_1-146C43?style=for-the-badge&logo=android&logoColor=white)](https://github.com/preet-prajapati/attendwise/releases/download/v2.4.0-beta.1/AttendWise-2.4.0-beta.1.apk)
+[![Open web app](https://img.shields.io/badge/Open_web_app-4146E3?style=for-the-badge)](https://preet-prajapati.github.io/attendwise/)
 
-[Open the web app](https://preet-prajapati.github.io/attendwise/) · [Android builds](https://github.com/preet-prajapati/attendwise/actions/workflows/android.yml) · [Release guide](docs/MAINTAINING.md) · [Privacy](https://preet-prajapati.github.io/attendwise/privacy.html)
-
-An offline-first student attendance planner for Android and the web. No account or AI key is needed for core tracking.
+[Release notes and checksums](https://github.com/preet-prajapati/attendwise/releases/tag/v2.4.0-beta.1) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md) · [Privacy](https://preet-prajapati.github.io/attendwise/privacy.html)
 
 <p>
   <img src="docs/previews/welcome.jpg" width="30%" alt="Set a target on the 3D calendar">
@@ -17,6 +18,40 @@ An offline-first student attendance planner for Android and the web. No account 
 </p>
 
 These phone previews use a fictional timetable.
+
+
+## Install
+
+**Android** — [Download the APK directly](https://github.com/preet-prajapati/attendwise/releases/download/v2.4.0-beta.1/AttendWise-2.4.0-beta.1.apk) and open it on your phone. No GitHub login or ZIP extraction is needed. If prompted, allow installation from the app you used to download it. You can turn that permission off again afterward.
+
+**Upgrading** — This is a debug-signed beta. Before uninstalling any previous build, use **Profile → Data → Backup JSON** and verify the file is saved outside the app. If Android rejects the update because the signing key changed, restore the backup into the new installation and switch to the restored profile.
+
+**Web** — [Open AttendWise](https://preet-prajapati.github.io/attendwise/) in your browser. Load the app online once to cache offline assets. Browser and Android data are separate. Use a JSON backup to move between them.
+
+## What you can do
+
+| Task | Where to start |
+| --- | --- |
+| Read a printed timetable on your device | Schedule → Scan photo / PDF |
+| Share a timetable without sharing attendance | Schedule → Join or share class |
+| Move recurring classes from next week | Schedule → grip beside the class |
+| Simulate missed classes and find a recovery date | Insights → Outlook |
+| Compare breaks of up to 31 days | Insights → Plan leave |
+| Explore daily marks and achievements | Insights → Activity |
+| Reorder dashboard cards or hide them | Home → Customize dashboard |
+| Choose a free theme or AMOLED mode | Profile → App |
+
+## First semester setup
+
+1. Choose your target and how your institution counts classes. Under Schedule, add weekly slots, review a photo or text PDF, import a CSV or first-sheet XLSX, or join a class link.
+2. For mid-semester setup, choose **Import college attendance**. Review counts in the form `DBMS 18/25` and select the last date already included. A snapshot supersedes earlier marks without deleting them. Duration mode estimates past lecture lengths using the subject default.
+3. Open Home to mark completed classes or undo your last quick action. Use Attendance for partial marks, substitutions, extra classes, holidays and approved exclusions.
+4. Set the last teaching day under Profile → Rules. Use Insights → Plan leave to compare leave dates and see each subject’s recovery schedule. Pending classes do not count. Estimates depend on your rules and cannot establish official eligibility.
+5. Export JSON before changing devices or builds. Restore creates another profile. Class links contain schedules and room labels. Review those labels before sharing.
+
+
+<details>
+<summary><strong>Scanning tips, offline commands and 3D calendar controls</strong></summary>
 
 ## Import a timetable image
 
@@ -46,49 +81,30 @@ Drag the calendar to turn it or tap to spin it back to the front. On a keyboard,
 
 Choose a date on Home to see its classes. With a timetable in place, open **What if?** to test attending or missing the next 1–12 classes in one subject. The preview uses confirmed marks, imported totals, scheduled durations and subject rules. It leaves your attendance untouched.
 
-## First semester setup
 
-1. Choose your target and how your institution counts classes. Under Schedule, add weekly slots, review a photo or text PDF, import a CSV or first-sheet XLSX, or join a class link.
-2. For mid-semester setup, choose **Import college attendance**. Review counts in the form `DBMS 18/25` and select the last date already included. A snapshot supersedes earlier marks without deleting them. Duration mode estimates past lecture lengths using the subject default.
-3. Open Home to mark completed classes or undo your last quick action. Use Attendance for partial marks, substitutions, extra classes, holidays and approved exclusions.
-4. Set the last teaching day under Profile → Rules. Use Insights → Plan leave to compare leave dates and see each subject’s recovery schedule. Pending classes do not count. Estimates depend on your rules and cannot establish official eligibility.
-5. Export JSON before changing devices or builds. Restore creates another profile. Class links contain schedules and room labels. Review those labels before sharing.
+</details>
 
-## Development
+## Run locally
 
-Use Node 22 and npm.
+Install Git, Node 22 and npm. No credentials are required.
 
 ```sh
+git clone https://github.com/preet-prajapati/attendwise.git
+cd attendwise
 npm ci
 npm run dev
-npm test
-npm run build
-npx playwright install chromium
-npx playwright test
 ```
 
-The web app uses React, TypeScript, Dexie and Vite. The native project uses Capacitor 8 and targets Android API 36. Get the debug APK and unsigned AAB from the android-build artifact in GitHub Actions. The web workflow checks types, tests the production build in Chrome and publishes passing builds to GitHub Pages.
+Open the local address Vite prints. Run `npm test` and `npm run build` to check your changes. See [contributor setup](CONTRIBUTING.md) for browser tests and [the release guide](docs/MAINTAINING.md) for Android builds.
 
-## Optional integrations
+## Optional services
 
-The standard beta unlocks planning and themes for testing. Play Billing, encrypted Supabase backups and hosted class updates require separate configuration. Browser and Android storage are independent. QR snapshots work without a backend. The optional AI providers may transmit images or attendance facts to the configured service. See [setup and launch checks](docs/MAINTAINING.md) and [the listing draft](docs/PLAY_STORE.md).
+The public APK works locally. File and QR sharing need no hosted database. For encrypted backup, paired attendance sync and hosted class updates, deploy your own [Supabase integration](docs/MAINTAINING.md#private-deployments). Both devices must be connected with the same timetable. Review the [sync instructions](docs/MAINTAINING.md#optional-encrypted-backups-and-class-channels) before merging records.
 
-## License
+The built-in assistant and timetable scanner work offline. Advanced AI providers may receive images or attendance facts when you choose to use them. Supply your own provider credentials and review the [privacy notice](https://preet-prajapati.github.io/attendwise/privacy.html).
 
-[MIT](LICENSE)
+## Community
 
-## 2.2 beta 1
+[Report a bug or suggest a feature](https://github.com/preet-prajapati/attendwise/issues/new/choose) · [Code of conduct](CODE_OF_CONDUCT.md) · [Report a vulnerability privately](SECURITY.md) · [Changelog](CHANGELOG.md)
 
-- Home → Customize dashboard saves card visibility and order per profile on this device. The forecast and agenda stay pinned.
-- Home and Insights → Activity show ten weeks of selectable days and six achievement medals. Full means all recorded classes were present. Mixed includes partial attendance. Unmarked classes, cancellations and opening balances are excluded.
-- Schedule → select the grip beside a weekly class. Drag the class onto a weekday or select one, adjust the start and confirm. Moves preserve the duration and start next week or later. Check holidays and date-specific exceptions separately.
-- Profile → App offers AMOLED and extra colorways through the existing premium setting. The 3D calendar flips pages when its values change and respects reduced motion.
-- Before release, test on Android hardware with touch, large fonts, reduced motion, offline scanning, app restarts and a backup from the previous beta.
-
-## 2.3 beta 1
-
-- Insights → Outlook estimates four weeks per subject from the last 42 days of dated marks. Select individual classes to simulate missing them. This uses the subject's attendance units and class durations. Check official college rules before planning leave.
-- On Android, long-press the launcher and choose Widgets → AttendWise → Next class. Open the app to refresh the 14-day schedule. The launcher can delay updates. Times are printed alongside subject names.
-- Schedule → Join or share class → Create link and QR → Save or share offline file. Open the exported text file under Join or share class and review the schedule before applying.
-- With [Supabase configured](docs/MAINTAINING.md), create an encrypted backup on device A. Restore it on B and switch to that profile. Connect both to the same account, enter the passphrase and start attendance sync on both. Initial pairing unions missing marks, including prior deletions. Subsequent conflicting edits and single-device deletions pause sync. Full auto-backup and mark sync are separate modes. For timetable changes use a fresh full backup and restore. Keep both apps open during sync.
-- Android Pro supports monthly and annual prices from Google Play. The unconfigured beta stays free. Follow the [setup and license testing steps](docs/MAINTAINING.md) before any paid rollout.
+AttendWise is distributed under the [MIT license](LICENSE).
