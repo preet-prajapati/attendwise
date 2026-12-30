@@ -103,6 +103,20 @@ export function mountCalendar(canvas: HTMLCanvasElement, initial: Face, ready: (
   const spark = solid(rig,bevel,orange,-1.95,.57,.18);spark.scale.setScalar(.35);
   const twinkle = solid(rig,bevel,lemon,1.9,1.03,.06);twinkle.scale.setScalar(.22);
   const dot=solid(rig,new T.SphereGeometry(.112,20,12),cornflower,-1.86,-.81,.67);
+  // A tilted orbital plane and three satellites track the progress ring.
+  const halo=new T.Group();
+  rig.add(halo);
+  halo.position.z=-.54;
+  halo.rotation.set(1.11,-.23,.32);
+  const radius=2.06;
+  const ring=solid(halo,new T.TorusGeometry(radius,.018,8,84),
+    new T.MeshBasicMaterial({color:'#cafbff',transparent:true,opacity:.56}),0,0,0);
+  ring.scale.y=.82;
+  const moons=[lemon,orange,enamel('#74f9ff')].map((mat,i)=>
+    solid(halo,new T.IcosahedronGeometry(.12+i*.025,1),mat,0,0,0));
+  const flecks=Array.from({length:14},(_,i)=>
+    solid(rig,new T.BoxGeometry(.06,.135,.035),[lemon,orange,white,cornflower][i%4],0,0,0));
+  let burst=1;
   const sun=new T.DirectionalLight(0xfff5ec,2.15); sun.position.set(-3,6,5);
   const edge=new T.DirectionalLight(0xc3ceff,2.35); edge.position.set(3,2,-3);
   const front=new T.DirectionalLight(0xffffff,.85); front.position.set(1,2,5);
@@ -163,6 +177,20 @@ export function mountCalendar(canvas: HTMLCanvasElement, initial: Face, ready: (
     spark.rotation.set(.16,time*.67,.14); spark.position.y=.62+Math.sin(time*1.6)*.15;
     twinkle.rotation.y=-time*.96;
     dot.position.y=-.81+Math.cos(time*1.8)*.16;
+    moons.forEach((moon,i)=>{
+      const angle=time*.55+drag+i*Math.PI*2/3+face.percent*.01;
+      moon.position.set(radius*Math.cos(angle),radius*.82*Math.sin(angle),0);
+      moon.rotation.set(angle,2*angle,0);
+    });
+    if(moving)burst=Math.min(1,burst+dt);
+    flecks.forEach((piece,i)=>{
+      piece.visible=moving && burst<1;
+      if(!piece.visible)return;
+      const a=i*2.4;
+      piece.position.set(1.14+Math.cos(a)*burst*2.5,-1+(4.7+Math.sin(a)*2)*burst-5*burst*burst,.8+burst*Math.sin(a));
+      piece.rotation.set(a+burst*8,burst*9,a);
+      piece.scale.setScalar(1-burst*burst);
+    });
     renderer.render(scene,camera);
     if (first) {first=false;ready();}
     if(moving) wake();
@@ -180,7 +208,7 @@ export function mountCalendar(canvas: HTMLCanvasElement, initial: Face, ready: (
     camera.updateProjectionMatrix();
     wake();
   }
-  function reset() {leaf.visible=false;spin=bounce=velocity=0;wake();}
+  function reset() {burst=1;leaf.visible=false;spin=bounce=velocity=0;wake();}
   print(face); updateSeal(face.good);
   void document.fonts.ready.then(()=>{if(!disposed){print(face);wake();}});
   const observer = new ResizeObserver(resize);
@@ -194,6 +222,7 @@ export function mountCalendar(canvas: HTMLCanvasElement, initial: Face, ready: (
   return {
     update(next:Face,stop:boolean){
       const changed=face.value!==next.value || face.marks!==next.marks || face.percent!==next.percent || face.title!==next.title || face.good!==next.good;
+      if(!stop && !reduce.matches && (next.marks??0)>(face.marks??0) && next.percent>=face.percent)burst=0;
       face=next; paused=stop;
       if(stop || reduce.matches) reset();
       else if (changed) {bounce=1;flip();}
@@ -204,7 +233,7 @@ export function mountCalendar(canvas: HTMLCanvasElement, initial: Face, ready: (
       goal+=dx*.016;pitch=Math.max(-.55,Math.min(.5,pitch+dy*.012));velocity=0;wake();
     },
     release(dx:number,tap:boolean){
-      if(tap){goal=0;pitch=0;spin=reduce.matches||paused?0:Math.PI*2;}
+      if(tap){if(!paused&&!reduce.matches)burst=0;goal=0;pitch=0;spin=reduce.matches||paused?0:Math.PI*2;}
       else if(!reduce.matches && !paused) velocity=Math.min(7,Math.max(-7,dx*.37));
       wake();
     },

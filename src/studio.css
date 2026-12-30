@@ -453,3 +453,63 @@ summary { cursor:pointer; }
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after {animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+
+/* 3.0 — twilight, mint and warm coral */
+:root:not([data-amoled=true]) body {
+  background:radial-gradient(ellipse 65% 440px at 5% 0,color-mix(in srgb,var(--primary) 9%,transparent),transparent),
+    radial-gradient(ellipse 55% 380px at 100% 0,#37dfc517,transparent),var(--bg)
+}
+:root:not([data-accent]),:root[data-accent=""] {--fill:#5341d7}
+:root:not([data-accent]) .stage,:root[data-accent=""] .stage {
+  background:radial-gradient(ellipse at 87% 16%,#24cbd0aa,transparent 41%),
+    radial-gradient(ellipse at 68% 72%,#9168ff,transparent 57%),linear-gradient(125deg,#18164c,#4028b4 53%,#213879)
+}
+.stage::before {content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background-image:radial-gradient(#ffffff65 1px,transparent 1px);background-size:18px 18px;mask-image:linear-gradient(100deg,transparent 20%,black)}
+.stage {box-shadow:inset 0 1px 0 #ffffff47,0 12px 32px #3128a324}
+.stage .forecast-btn {border-radius:999px;box-shadow:0 3px 0 #12113e50}
+.wordmark {letter-spacing:-.055em}
+.greeting h1,.big-score {letter-spacing:-.055em}
+.bottom-nav {box-shadow:0 8px 30px #15163729,0 2px 5px #1610330d}
+.bottom-nav a.active {background:var(--fill);color:white;box-shadow:0 4px 10px #372e952e}
+.week-day[aria-pressed=true]{box-shadow:0 4px 10px #372e9525}
+.card.skyline {
+  background:radial-gradient(ellipse at 75% 36%,#3746a1,transparent 58%),linear-gradient(135deg,#141533,#24174a);
+  border:1px solid #898de94f;color:#fff;overflow:hidden;isolation:isolate
+}
+[data-amoled=true] .card.skyline {background:#000}
+.skyline h2,.skyline a,.skyline button {color:inherit}
+.skyline h2,.skyline a,.sky-options,.camera {display:flex;align-items:center;gap:7px}
+.skyline h2 {margin:0}
+.skyline .flex-between>b,.skyline a {color:#d7fd81}
+.skyline :focus-visible {outline-color:#d7fd81}
+.sky-options {margin-top:12px}
+.sky-options button {background:#ffffff13;border:1px solid #ffffff36;padding:9px 12px;border-radius:999px;font-size:.78rem}
+.sky-options button[aria-pressed=true] {background:#d7fd81;color:#1b193a;font-weight:800}
+.city {perspective:640px;position:relative;padding:14px 5% 6px}
+.city::before {content:'';position:absolute;bottom:13%;left:-20%;width:140%;height:72%;
+  background:linear-gradient(90deg,#aeacff4a 1px,transparent 1px),linear-gradient(#aeacff4a 1px,transparent 1px);
+  background-size:23px 23px;transform:rotateX(66deg);mask-image:radial-gradient(ellipse at center,black,transparent 70%);pointer-events:none}
+.blocks {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));max-width:430px;margin:auto;transform-style:preserve-3d}
+.blocks button {position:relative;background:transparent;border:0;padding:0;height:146px;transform-style:preserve-3d;cursor:pointer;--cube:#9c95ff}
+.blocks button[aria-pressed=true] {--cube:#d3fc69;color:var(--cube)}
+.blocks button>span:last-child {position:absolute;inset:auto 0 0;font-size:.72rem;font-weight:760}
+.tower {--r:clamp(7px,2.15vw,13px);position:absolute;bottom:26px;left:calc(50% - var(--r));width:calc(2 * var(--r));transform-style:preserve-3d}
+.tower i {position:absolute;inset:0;background:linear-gradient(to top,color-mix(in srgb,var(--cube) 50%,#36246d),var(--cube));border:1px solid #ffffff42;transform:translateZ(var(--r))}
+.tower i:nth-child(2){transform:rotateY(90deg) translateZ(var(--r));filter:brightness(.65)}
+.tower i:nth-child(3){transform:rotateY(-90deg) translateZ(var(--r));filter:brightness(.76)}
+.tower i:nth-child(4){height:calc(2 * var(--r));transform:rotateX(90deg) translateZ(var(--r));background:color-mix(in srgb,var(--cube) 70%,white)}
+.camera {font-size:.78rem;color:#e4deff;gap:14px;margin:10px 4px}
+.camera input {min-width:0;accent-color:#d7fd81;width:100%;height:32px}
+.sky-detail {background:#ffffff0e;border:1px solid #ffffff24;border-radius:18px;padding:13px}
+.sky-detail p {margin:6px 0;font-size:.88rem}
+.sky-detail a,.sky-detail small {font-size:.79rem}
+.sky-detail small {color:#d3d6ff}
+@media(prefers-reduced-motion:no-preference){
+ .tower {transition:height .55s cubic-bezier(.16,.85,.28,1.2),opacity .35s}
+ .tower i {transition:background-color .25s}
+ .blocks button:hover .tower {transform:translateY(-4px)}
+ .mark-btn:active,.forecast-btn:active,.imports button:active {transform:translateY(2px) scale(.97)}
+ .medals button:hover span {transform:rotateY(24deg) rotateX(-12deg)}
+ .medals span {transition:transform .28s}
+}

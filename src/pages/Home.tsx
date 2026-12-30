@@ -1,3 +1,4 @@
+import {WeekScene} from '../components/WeekScene';
 import {useLanguage} from '../language';
 import { ArrowDown, ArrowUp, SlidersHorizontal } from 'lucide-react';
 import { Modal } from '../components/ui';
@@ -143,7 +144,8 @@ export function Home() {
       <span className="hint">Current streak · {streak.current} days · Best {streak.longest} days</span>
     </div>,
       'Heatmap':<Heatmap data={data}/>,
-      'Achievements':<Awards data={data}/>
+      'Achievements':<Awards data={data}/>,
+      'Week in 3D':<WeekScene key={picked} days={week} picked={picked}/>
     }}/>
     </div>
   </>;
@@ -158,8 +160,8 @@ function Widgets({profile,cards}:{profile:string;cards:Record<string,React.React
     try {
       const saved=JSON.parse(localStorage.getItem(key)||'null');
       if(Array.isArray(saved?.order) && Array.isArray(saved?.hidden) &&
-        saved.order.length===defaults.length && defaults.every(n=>saved.order.includes(n)))
-        return saved as {order:string[];hidden:string[]};
+        saved.order.every((n:string)=>defaults.includes(n)) && new Set(saved.order).size===saved.order.length)
+        return {order:[...saved.order as string[],...defaults.filter(n=>!saved.order.includes(n))],hidden:saved.hidden as string[]};
     } catch { /* Discard malformed preferences */ }
     return {order:defaults,hidden:[] as string[]};
   });
