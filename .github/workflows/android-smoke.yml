@@ -28,13 +28,14 @@ jobs:
       - name: Start clean Android device and launch offline
         run: |
           set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           sudo chmod 666 /dev/kvm
           image="system-images;android-34;google_apis;x86_64"
           sdkmanager "emulator" "$image"
           echo no | avdmanager create avd -n student -k "$image"
-          "$ANDROID_HOME/emulator/emulator" -avd student -no-audio -no-boot-anim -no-window -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd student -no-audio -no-boot-anim -no-window -no-snapshot -gpu swiftshader > "$RUNNER_TEMP/emulator.log" 2>&1 &
           trap 'adb emu kill || true' EXIT
-          timeout 180 adb wait-for-device
+          timeout 180 adb wait-for-device || { cat "$RUNNER_TEMP/emulator.log"; exit 1; }
           for i in {1..90}; do
             if adb shell getprop sys.boot_completed | grep -q 1; then break; fi
             sleep 2
@@ -49,11 +50,14 @@ jobs:
           adb shell input keyevent 82
           for attempt in 1 2; do
             adb shell am start -W -n "$app/com.preetprajapati.attendwise.MainActivity"
-            sleep 12
-            adb shell pidof "$app"
-            adb shell uiautomator dump /sdcard/ui.xml
-            adb exec-out cat /sdcard/ui.xml > "$RUNNER_TEMP/ui.xml"
-            grep -qi 'Set up schedule' "$RUNNER_TEMP/ui.xml"
+            for wait in {1..8}; do
+              sleep 5
+              adb shell pidof "$app"
+              adb shell uiautomator dump /sdcard/ui.xml || continue
+              adb exec-out cat /sdcard/ui.xml > "$RUNNER_TEMP/ui.xml"
+              if grep -qi 'Set up schedule' "$RUNNER_TEMP/ui.xml"; then break; fi
+            done
+            grep -qi 'Set up schedule' "$RUNNER_TEMP/ui.xml" || { head -c 3000 "$RUNNER_TEMP/ui.xml"; exit 1; }
             adb shell am force-stop "$app"
             if [ "$attempt" = 1 ]; then adb install -r "$apk"; fi
           done
