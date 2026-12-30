@@ -34,7 +34,7 @@ test('calendar rotation, goal, week selection and read-only class forecast',asyn
   await expect(page.getByRole('dialog',{name:'Edit slot'})).toBeVisible();
   await button('Cancel').click();
   await page.getByRole('navigation').getByText('Home').click();
-  await button('Present').click();
+  await page.getByRole('group',{name:/Math.*9:00/}).getByRole('button',{name:'Present',exact:true}).click();
   await expect(page.getByText('1 marked present')).toBeVisible();
   await expect(page.getByText('Target 80%')).toBeVisible();
   await button('What if?').click();

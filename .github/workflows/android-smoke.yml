@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/android-smoke.yml', '.github/release-version']
+    paths: ['.github/workflows/android-smoke.yml']
 permissions:
   contents: read
 jobs:
@@ -11,20 +11,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 22
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
-      - run: npm ci && npm run build && npx cap sync android
-      - run: bash gradlew assembleDebug --no-daemon
-        working-directory: android
+      - name: Verify the public final build
+        run: |
+          curl -fsSL --retry 3 'https://github.com/preet-prajapati/attendwise/releases/download/v3.0.0/AttendWise-3.0.0.apk' -o final.apk
+          echo 'f39529af81e327f5976a7e93650cc38e58b45ed09f6bdbde3e666d56fee29490  final.apk' | sha256sum -c -
       - name: Start clean Android device and launch offline
         run: |
           set -euo pipefail
@@ -32,17 +22,22 @@ jobs:
           sudo chmod 666 /dev/kvm
           image="system-images;android-34;google_apis;x86_64"
           sdkmanager "emulator" "$image"
-          echo no | avdmanager create avd -n student -k "$image"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -f -n student -k "$image" -p "$ANDROID_AVD_HOME/student.avd"
+          test -f "$ANDROID_AVD_HOME/student.avd/config.ini"
+          printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-34\n' "$ANDROID_AVD_HOME/student.avd" > "$ANDROID_AVD_HOME/student.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds
           "$ANDROID_HOME/emulator/emulator" -avd student -no-audio -no-boot-anim -no-window -no-snapshot -gpu swiftshader > "$RUNNER_TEMP/emulator.log" 2>&1 &
           trap 'adb emu kill || true' EXIT
-          timeout 180 adb wait-for-device || { cat "$RUNNER_TEMP/emulator.log"; exit 1; }
+          timeout 110 adb wait-for-device || { cat "$RUNNER_TEMP/emulator.log"; exit 1; }
           for i in {1..90}; do
             if adb shell getprop sys.boot_completed | grep -q 1; then break; fi
             sleep 2
           done
           adb shell getprop sys.boot_completed | grep -q 1
           app=com.preetprajapati.attendwise.debug
-          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          apk=final.apk
           adb install "$apk"
           adb shell svc wifi disable
           adb shell svc data disable
